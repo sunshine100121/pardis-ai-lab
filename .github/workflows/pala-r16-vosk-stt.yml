@@ -1,0 +1,47 @@
+name: PALA R16 Vosk STT model safety and selection (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r16-vosk-stt.yml
+      - lib/data/storage/model_storage.dart
+      - lib/features/voice/voice_engine_selection.dart
+      - lib/features/voice/vosk_local_models.dart
+      - lib/features/voice/voice_models.dart
+      - lib/features/voice/voice_settings.dart
+      - test/pala_r16_vosk_download_test.dart
+      - test/vosk_local_models_test.dart
+      - test/voice_engine_selection_test.dart
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Check offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Locked packages
+        run: flutter pub get --enforce-lockfile
+      - name: Format touched files (ephemeral runner)
+        run: |
+          dart format lib/data/storage/model_storage.dart lib/features/voice/voice_engine_selection.dart lib/features/voice/vosk_local_models.dart lib/features/voice/voice_models.dart lib/features/voice/voice_settings.dart test/pala_r16_vosk_download_test.dart test/voice_engine_selection_test.dart test/vosk_local_models_test.dart
+      - name: Analyze STT changes
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/data/storage/model_storage.dart lib/features/voice/voice_engine_selection.dart lib/features/voice/vosk_local_models.dart lib/features/voice/voice_models.dart lib/features/voice/voice_settings.dart test/pala_r16_vosk_download_test.dart test/voice_engine_selection_test.dart test/vosk_local_models_test.dart
+      - name: Test official Vosk ZIP, persisted IDs, UI and existing voice routes
+        run: |
+          flutter test --concurrency=1 test/pala_r16_vosk_download_test.dart test/vosk_local_models_test.dart test/voice_engine_selection_test.dart test/voice_settings_test.dart test/persian_voice_routing_test.dart test/voice_pipeline_test.dart
+      - name: Do not build or install APK
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R16_SOURCE_CI=PASS; APK_BUILT=NO; REAL_PERSIAN_STT=NOT_VERIFIED'
