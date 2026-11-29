@@ -190,6 +190,10 @@ void main() {
         'model_sampling_variants_v1',
         '{"model":{"variants":[{"name":"Precise"}]}}',
       );
+      await prefs.setString('pala_voice_stt_model_choice_v1', 'vosk:model-fa');
+      await prefs.setString('pala_voice_tts_model_choice_v1', 'android:gyro');
+      await prefs.setString('pala_voice_android_tts_engine_v1', 'hayaitts');
+      await prefs.setString('pala_voice_android_tts_voice_v1', 'Gyro');
       await prefs.setStringList('text_recognition_options_v1', ['en', 'fr']);
       final watch = GoalWatch(
         id: 7,
@@ -221,6 +225,10 @@ void main() {
         prefs.getString('model_sampling_variants_v1'),
         contains('Precise'),
       );
+      expect(prefs.getString('pala_voice_stt_model_choice_v1'), 'vosk:model-fa');
+      expect(prefs.getString('pala_voice_tts_model_choice_v1'), 'android:gyro');
+      expect(prefs.getString('pala_voice_android_tts_engine_v1'), 'hayaitts');
+      expect(prefs.getString('pala_voice_android_tts_voice_v1'), 'Gyro');
       expect(prefs.getStringList('text_recognition_options_v1'), ['en', 'fr']);
       expect((await GoalWatchStore.list()).single.toJson(), watch.toJson());
     },
