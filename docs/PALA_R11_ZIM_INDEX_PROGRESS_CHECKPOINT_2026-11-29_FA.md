@@ -1,0 +1,19 @@
+# Checkpoint PALA-R11 — درصد واقعی نمایه‌سازی برای هر دانشنامه
+تاریخ: ۲۹ نوامبر ۲۰۲۶ — اجرای زودهنگام مطابق درخواست مالک.
+وضعیت: **SOURCE_IMPLEMENTED; FLUTTER_ANALYZE=PASS; UNIT_TEST=PASS; WIDGET_TEST_PENDING; TABLET_NOT_VERIFIED**.
+
+## مبنا و محدوده
+آخرین خط مبنای تأییدشده قبل از این اقدام `docs/PALA_R04_INDEX_FIRST_CHECKPOINT_2026-11-29_FA.md`، HEAD `cb75fa086a1c4f461d850994c2087ebcb28c8cc8`؛ نسخه نصب‌شده تبلت `0.3.4+7` بدون تغییر.
+
+## تغییرات
+- `lib/features/zim/zim_index_overview.dart`: پیشرفت ذخیره‌شده `cursor/total` و `skipped` را از SQLite می‌خواند؛ برای هر ZIM با منبع فعال و نسخه قابل اعتبارسنجی، فینگرپرینت با Archive Identity و metadata فایل SAF تطبیق داده می‌شود. فقدان index، ناتمام‌بودن و تغییر نسخه از «کامل» جدا هستند؛ فقط `cursor == total` و تطبیق کامل سبز می‌شود. آرشیوهای فاقد index برای status لازم نیست باز شوند.
+- `lib/features/settings/presentation/screens/folder_knowledge_page.dart`: درصد/نوار پیشرفت/برچسب وضعیت/دایره سبز تکمیل/تعداد ردشده در ردیف هر ZIM؛ تفکیک اندازه نمایه سبک پوشه از فایل SQLite متن ZIM. وضعیت پس از بازکردن مجدد صفحه از SQLite استخراج می‌شود، نه صرفاً State محلی.
+- `test/zim_index_overview_test.dart` و آزمون R11 در `test/folder_knowledge_page_test.dart`: ادامه، ۱۰۰٪ واقعی، تغییر fingerprint و UI.
+- **نمایه ۱۰۰٪ به معنی پردازش همه مدخل‌های موجود در snapshot آن فایل است، نه تضمین نمایه‌شدن تک‌تک مقاله‌ها؛ تعداد ردشده جدا گزارش می‌شود.**
+- محتوای ZIM/PDF/GGUF، مجوزهای پروژه و داده چت دست‌نخورده‌اند.
+
+## آزمایش و ایمنی
+- GitHub CI عادی R11: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46271216943 — در مرحله طولانی تست‌ها.
+- CI محدود R11/R12: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46271987599 — کنترل خط مبنا، تحلیل Flutter و تست‌های واحد status/lifecycle PASS؛ تست widget هنوز pending.
+- نتیجه واقعی روی Galaxy Tab S10 Ultra، RAM و مصرف I/O **تأییدنشده**؛ APK جدیدی ساخته/نصب نشده است.
+- راه بازگشت: فقط تغییرات مربوط به Overview و UI R11 و تست آن را revert کنید؛ داده index و تغییرات R01–R04 را پاک نکنید.
