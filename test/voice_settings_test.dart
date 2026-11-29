@@ -696,7 +696,7 @@ void main() {
     await openVoicePage(tester, 'stt');
     expect(find.byKey(const Key('persian-stt-try')), findsOneWidget);
     expect(find.byKey(const Key('vosk-download')), findsNothing);
-    expect(find.textContaining('نیازمند'), findsWidgets);
+    expect(find.textContaining('آماده نیست'), findsWidgets);
     await tester.tap(find.byKey(const Key('r20-voice-back')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('r20-open-advanced')), findsOneWidget);
