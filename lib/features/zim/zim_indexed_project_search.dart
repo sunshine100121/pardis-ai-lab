@@ -33,6 +33,7 @@ class ZimIndexedProjectSearch {
     required InferenceSettings settings,
     required String fallbackTemplate,
     Duration timeout = const Duration(seconds: 8),
+    void Function(int milliseconds)? onTranslationElapsed,
   }) async {
     const empty = (
       sources: <SearchResult>[],
@@ -160,13 +161,22 @@ class ZimIndexedProjectSearch {
       final query = nativePersianEvidence
           ? null
           : fastQuery ??
-                await ZimQueryTranslation.englishTerms(
-                  question,
-                  engine: engine,
-                  settings: settings,
-                  fallbackTemplate: fallbackTemplate,
-                  cancelled: cancelled,
-                );
+                await (() async {
+                  final translationClock = Stopwatch()..start();
+                  try {
+                    return await ZimQueryTranslation.englishTerms(
+                      question,
+                      engine: engine,
+                      settings: settings,
+                      fallbackTemplate: fallbackTemplate,
+                      cancelled: cancelled,
+                    );
+                  } finally {
+                    onTranslationElapsed?.call(
+                      translationClock.elapsedMilliseconds,
+                    );
+                  }
+                })();
       if (query == null && !nativePersianEvidence) errors++;
       if (cancelled())
         return (
