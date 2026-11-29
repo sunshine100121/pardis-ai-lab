@@ -23,6 +23,9 @@ class ZimQueryTranslation {
       (pattern: RegExp(r'بادام|almond'), terms: ['almond']),
       (pattern: RegExp(r'گردو|walnut'), terms: ['walnut']),
       (pattern: RegExp(r'انجیر|\bfig\b'), terms: ['fig']),
+      (pattern: RegExp(r'شمعدانی|\\bgeranium\\b|\\bpelargonium\\b'), terms: ['geranium', 'pelargonium']),
+      (pattern: RegExp(r'مریخ|\\bmars\\b'), terms: ['mars']),
+      (pattern: RegExp(r'زمستان|\\bwinter\\b'), terms: ['winter']),
       (
         pattern: RegExp(r'گیاه|کاشت|درخت|باغ|\btrees?\b|\bgarden\b|plant'),
         terms: ['tree', 'plant'],
@@ -58,7 +61,7 @@ class ZimQueryTranslation {
       (pattern: RegExp(r'زیگبی|zigbee'), terms: ['zigbee']),
       (pattern: RegExp(r'دریمی|dreame'), terms: ['dreame']),
     ];
-    final species = RegExp(r'بادام|گردو|انجیر|almond|walnut|\bfig\b')
+    final species = RegExp(r'بادام|گردو|انجیر|شمعدانی|almond|walnut|\bfig\b|geranium|pelargonium')
         .hasMatch(q);
     for (final item in entries) {
       // Generic "tree/plant" produces false title-only positives for a
@@ -124,6 +127,9 @@ class ZimQueryTranslation {
   static const _englishTopicTerms = <String>{
     'frost',
     'fig',
+    'geranium',
+    'pelargonium',
+    'mars',
     'almond',
     'walnut',
     'winter',
