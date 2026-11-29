@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'package:ondevice_llm/features/knowledge/folder_library.dart';
+import 'package:ondevice_llm/features/knowledge/approved_pdf_citation.dart';
 import 'package:ondevice_llm/features/zim/zim_multilingual_source_route.dart';
 
 import 'offline_folder_library_test.dart' show TestFolder;
