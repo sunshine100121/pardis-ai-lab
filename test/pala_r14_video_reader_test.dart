@@ -34,7 +34,7 @@ void main() {
     expect(article, isNotNull);
     expect(article!.referencedVideoCount, 1);
     expect(article.videos, hasLength(1));
-    expect(article.videos.single.reference, '../I/demo.mp4');
+    expect(article.videos.single.reference, '/I/demo.mp4');
     expect(article.videos.single.subtitleLanguage, 'fa');
     expect(article.videos.any((v) => v.reference.contains('example.org')), false);
     final movie = await reader.openVideo(article, article.videos.single);
@@ -97,7 +97,7 @@ void main() {
     await tester.tap(find.text('بهبهان').first);
     await tester.pumpAndSettle();
     expect(find.text('فیلم‌های داخل این دانشنامه'), findsOneWidget);
-    expect(find.byKey(const ValueKey('local-movie-../I/demo.mp4')),
+    expect(find.byKey(const ValueKey('local-movie-/I/demo.mp4')),
         findsOneWidget);
     expect(find.byTooltip('اندازه نوشته'), findsOneWidget);
     expect(find.byTooltip('پنهان‌کردن تصاویر'), findsOneWidget);
