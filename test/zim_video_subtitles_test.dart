@@ -25,6 +25,10 @@ void main() {
     expect(selected.first.subtitleLanguage, 'fa');
     expect(selected.last.reference, 'local.mp4');
     expect(ZimVideoSelection.localReference('javascript:bad.mp4'), isNull);
+    expect(ZimVideoSelection.localReference('../I/film.webm'),
+        '../I/film.webm');
+    expect(ZimVideoSelection.localReference('../../I/film.webm'), isNull);
+    expect(ZimVideoSelection.localReference('../outside.webm'), isNull);
   });
 
   test(
