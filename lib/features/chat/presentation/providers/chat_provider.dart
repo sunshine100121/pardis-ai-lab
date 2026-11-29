@@ -114,6 +114,7 @@ import '../../../retrieval/domain/wikipedia_sources.dart';
 import '../../../retrieval/domain/subject_terms.dart';
 import '../../domain/turn_prompts.dart';
 import '../../domain/turn_latency.dart';
+import '../../domain/local_chat_routing.dart';
 import '../../domain/turn_policy.dart';
 import '../../domain/project_knowledge_policy.dart';
 import '../../domain/online_permission_policy.dart';
@@ -773,6 +774,19 @@ class ChatNotifier extends _ChatBase
         answerSources == null &&
         !forceResearch &&
         !isolated;
+    // R02: classify source-free conversation before any knowledge read.
+    // Explicit user document, live, tool and workflow paths keep their guards.
+    t.modelOnly =
+        !t.directTime &&
+        resume == null &&
+        attachments.isEmpty &&
+        compareWith == null &&
+        reuseSourcesJson == null &&
+        promptOverride == null &&
+        answerSources == null &&
+        !forceResearch &&
+        !isolated &&
+        LocalChatRouting.forQuestion(input) == LocalChatRoute.modelOnly;
     if (resume != null) {
       // The saved partial answer is both the display prefix and the model's
       // prefill; only new text streams in.
@@ -1123,6 +1137,7 @@ class ChatNotifier extends _ChatBase
     // tools. Gemma on the Gemini API, a model that refused tools and Goal
     // steps keep the app's planning.
     final remoteBrain = t.remoteBrain =
+        !t.modelOnly &&
         settings.usesRemote &&
         settings.webMode == WebMode.always &&
         settings.webSearchEnabled &&
@@ -1259,6 +1274,24 @@ class ChatNotifier extends _ChatBase
   /// search). Null when the turn was stopped.
   Future<_Planned?> _planRetrieval(_Turn t, ChatMessage user) async {
     final input = t.input;
+    if (t.modelOnly) {
+      // No follow-up source recall, internet planning or document lookups.
+      // Conversation history itself is still kept for natural chat.
+      t.askedInContext = input;
+      return (
+        plan: RetrievalPlan(
+          mode: RetrievalMode.none,
+          urls: const [],
+          query: input,
+          wantsWeb: false,
+        ),
+        contextual: input,
+        previousQuestion: null,
+        selfQuestion: false,
+        recalledTurn: false,
+        followUpSearch: false,
+      );
+    }
     final settings = t.settings!;
     final remoteBrain = t.remoteBrain;
     final webAllowed =
@@ -1446,7 +1479,8 @@ class ChatNotifier extends _ChatBase
     // question needs current or external information. Otherwise a model
     // that was never handed sources truthfully says it cannot browse (tester
     // report). Not on the phone ([TurnPolicy.judgeLocalModels]).
-    if (plan.mode == RetrievalMode.none &&
+    if (!t.modelOnly &&
+        plan.mode == RetrievalMode.none &&
         settings.webMode == WebMode.always &&
         webAllowed &&
         (settings.usesRemote || TurnPolicy.judgeLocalModels) &&
@@ -1621,7 +1655,8 @@ class ChatNotifier extends _ChatBase
     t.sources = web.sources;
     // Web search off: an imported offline Wikipedia still answers a factual
     // question about a subject it has an article on.
-    if (_projectId == null &&
+    if (!t.modelOnly &&
+        _projectId == null &&
         t.sources.isEmpty &&
         !settings.webSearchEnabled &&
         !researchTurn &&
@@ -1639,7 +1674,8 @@ class ChatNotifier extends _ChatBase
     // Australia's capital (phone probe, 2026-10-18) and "born in Paris" for
     // Marie Curie (D1 benchmark, 2026-10-11); a remote model decides for
     // itself.
-    if (_projectId == null &&
+    if (!t.modelOnly &&
+        _projectId == null &&
         t.sources.isEmpty &&
         AnswerChecks.wikipediaFactCheck(
           input,
@@ -1698,12 +1734,21 @@ class ChatNotifier extends _ChatBase
     // note that merely shares a word with the question would steer its
     // searches and its report (review #10, round 3).
     final researching = researchTurn || found.plan.mode == RetrievalMode.search;
-    t.usedMemoryNotes = researching ? shared.researchNotes : shared.notes;
+    t.usedMemoryNotes = t.modelOnly
+        ? ''
+        : researching
+        ? shared.researchNotes
+        : shared.notes;
     final system = StringBuffer('${shared.system}${t.usedMemoryNotes}');
     // Models whose chat template understands enable_thinking (Qwen3.5,
     // Gemma 4) get the switch through the template; only older models need
     // the prompt-level nudge.
     _primeThinking(system, settings, engine);
+    if (t.modelOnly) {
+      system.write('\nThis turn explicitly uses only model knowledge. '
+          'Answer naturally in the user\'s language. '
+          'Do not invent or imply document or encyclopedia citations.');
+    }
     final turnNotes = StringBuffer();
     // A French or Spanish question gets its answer in that language, with
     // or without sources (tester, 2026-10-19).
@@ -1735,23 +1780,25 @@ class ChatNotifier extends _ChatBase
         '\nLive information is unavailable. Explicitly tell the user you cannot verify current facts. Do not invent current news, prices, weather, or office holders.',
       );
     }
-    final offered = _offerTools(
-      input,
-      settings: settings,
-      engine: engine,
-      system: system,
-      turnNotes: turnNotes,
-      sources: t.sources,
-      helperMessageId: t.assistantId,
-      researchTurn: researchTurn,
-      remoteBrain: t.remoteBrain,
-      userTools: t.userTools,
-      allowRecall: !researching,
-      continuing:
-          t.resume != null ||
-          t.reuseSourcesJson != null ||
-          t.promptOverride != null,
-    );
+    final offered = t.modelOnly
+        ? (runner: null, tools: <ToolSpec>[], native: false, clock: false)
+        : _offerTools(
+            input,
+            settings: settings,
+            engine: engine,
+            system: system,
+            turnNotes: turnNotes,
+            sources: t.sources,
+            helperMessageId: t.assistantId,
+            researchTurn: researchTurn,
+            remoteBrain: t.remoteBrain,
+            userTools: t.userTools,
+            allowRecall: !researching,
+            continuing:
+                t.resume != null ||
+                t.reuseSourcesJson != null ||
+                t.promptOverride != null,
+          );
     t.runner = offered.runner;
     // Remote capabilities are explicit: OpenAI-compatible model listings do
     // not reliably advertise vision or document support.
@@ -1847,7 +1894,8 @@ class ChatNotifier extends _ChatBase
         .where((p) => p.id == _projectId)
         .firstOrNull;
     final approvedShared = scopeProject?.sharedCollections ?? const <String>[];
-    if (documents &&
+    if (!t.modelOnly &&
+        documents &&
         (settings.knowledgeCollection.isNotEmpty ||
             approvedShared.isNotEmpty) &&
         t.resume == null &&
@@ -1938,7 +1986,8 @@ class ChatNotifier extends _ChatBase
         );
       }
     }
-    if (documents &&
+    if (!t.modelOnly &&
+        documents &&
         !settings.usesRemote &&
         t.resume == null &&
         t.reuseSourcesJson == null &&
@@ -2258,6 +2307,7 @@ class ChatNotifier extends _ChatBase
           'برای این درخواست نتیجه اینترنتیِ مجاز و قابل‌استناد پیدا نشد. '
           'در صورت تمایل، موضوع عمومی را بدون اطلاعات خصوصی جست‌وجو کنید.';
     } else if (_projectId != null &&
+        !t.modelOnly &&
         t.sources.isEmpty &&
         t.attachments.isEmpty &&
         !RetrievalPlan.smallTalk(input) &&
