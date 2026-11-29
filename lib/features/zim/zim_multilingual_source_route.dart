@@ -52,7 +52,7 @@ class ZimMultilingualSourceRoute {
     // regardless of generic 'only/encyclopedia' wording elsewhere. Never
     // widen an unavailable document to a similarly named source.
     final mentionedPdfs = RegExp(
-      r'[a-z0-9_][a-z0-9_.-]*\\.pdf\\b',
+      r'[a-z0-9_][a-z0-9_.-]*\.pdf\b',
       caseSensitive: false,
     ).allMatches(q).map((m) => m.group(0)!).toSet();
     if (mentionedPdfs.isNotEmpty) {
@@ -62,18 +62,18 @@ class ZimMultilingualSourceRoute {
       // Strip filename, source-selection boilerplate and quote marks so PDF
       // searching uses the subject rather than filename metadata.
       var pdfQuery = q.replaceAll(
-        RegExp(r'[a-z0-9_][a-z0-9_.-]*\\.pdf\\b', caseSensitive: false),
+        RegExp(r'[a-z0-9_][a-z0-9_.-]*\.pdf\b', caseSensitive: false),
         ' ',
       );
       pdfQuery = pdfQuery.replaceAll(
         RegExp(r'فقط|صرفاً|صرفا|منحصراً|در فایل|از فایل|در سند|از سند|'
             r'در پی دی اف|از پی دی اف|دانشنامه|منبع|صفحه|'
             r'بر اساس|طبق|پاسخ بده|توضیح بده|نشان بده|'
-            r'لطفا|لطفاً|پیدا کن|چیست|چگونه|است|'
+            r'لطفا|لطفاً|پیدا کن|چیست|چگونه|'
             r'only|pdf|file|document|please|according|source|'
             r'find|show|page', caseSensitive: false),
         ' ',
-      ).replaceAll(RegExp(r'[«»"؟?،,:؛\\s]+'), ' ').trim();
+      ).replaceAll(RegExp(r'[«»"؟?،,:؛\s]+'), ' ').trim();
       return ZimMultilingualSourceRoute(
         sourceIds: unique.length == 1 ? unique : <String>{},
         exclusive: true,
