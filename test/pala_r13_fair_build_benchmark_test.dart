@@ -69,6 +69,9 @@ void main() {
         final progress = index.progress(id, fingerprint);
         expect(progress, isNotNull);
         expect(progress!.cursor, total);
+        // Include final descriptor close in BOTH paths' timed work.
+        await retained?.close();
+        retained = null;
         return (
           micros: watch.elapsedMicroseconds,
           opens: opens,
