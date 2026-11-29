@@ -23,7 +23,10 @@ void main() {
       {'generationMs': -1},
       {'generationMs': 86400001},
     ]) {
-      expect(TurnRun.safeMetrics({'latency': invalid}), isNot(contains('latency')));
+      expect(
+        TurnRun.safeMetrics({'latency': invalid}),
+        isNot(contains('latency')),
+      );
     }
   });
 }

@@ -799,10 +799,7 @@ class ChatNotifier extends _ChatBase
       '${resume != null ? ', resuming' : ''}',
     );
     try {
-      final asked = await t.latency.measure(
-        'prepareMs',
-        () => _prepareTurn(t),
-      );
+      final asked = await t.latency.measure('prepareMs', () => _prepareTurn(t));
       if (asked == null) return t.accepted;
       // M17: a text-only Qwen must NEVER invent what a photo shows.
       // This check happens after saving the owner's message, and before
@@ -931,10 +928,7 @@ class ChatNotifier extends _ChatBase
         () => _assemblePrompt(t, asked.user, planned, found),
       );
       if (prompt == null) return t.accepted;
-      await t.latency.measure(
-        'startAnswerMs',
-        () => _startAnswer(t, prompt),
-      );
+      await t.latency.measure('startAnswerMs', () => _startAnswer(t, prompt));
       if (t.offlineRefusal != null) {
         t.appAnswer = t.offlineRefusal;
         t.replaceAnswer(t.offlineRefusal!);
@@ -2028,19 +2022,18 @@ class ChatNotifier extends _ChatBase
           if (storage != null && !_cancelled && _alive) {
             final indexed = await t.latency.measure(
               'indexedSearchMs',
-              () => ZimIndexedProjectSearch(
-                localKnowledge.library,
-                storage,
-              ).search(
-                question: input,
-                sourceIds: indexedSourceIds,
-                allowed: allowed,
-                cancelled: () => _cancelled || !_alive,
-                engine: engine,
-                settings: settings,
-                fallbackTemplate: model.family.fallbackTemplate,
-                onTranslationElapsed: (ms) => t.latency.add('translationMs', ms),
-              ),
+              () => ZimIndexedProjectSearch(localKnowledge.library, storage)
+                  .search(
+                    question: input,
+                    sourceIds: indexedSourceIds,
+                    allowed: allowed,
+                    cancelled: () => _cancelled || !_alive,
+                    engine: engine,
+                    settings: settings,
+                    fallbackTemplate: model.family.fallbackTemplate,
+                    onTranslationElapsed: (ms) =>
+                        t.latency.add('translationMs', ms),
+                  ),
             );
             indexedSources.addAll(indexed.sources);
             if (indexed.incomplete > 0 || indexed.skipped > 0) {

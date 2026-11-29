@@ -2,21 +2,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ondevice_llm/features/chat/domain/turn_latency.dart';
 
 void main() {
-  test('R01 keeps stage durations and first model delta without user content', () async {
-    final tracker = TurnLatency();
-    final value = await tracker.measure('routingMs', () async => 'ok');
-    expect(value, 'ok');
-    tracker.add('generationMs', 5);
-    tracker.add('generationMs', 7);
-    tracker.firstModelDelta();
-    tracker.firstModelDelta();
-    final report = tracker.snapshot();
-    expect(report['routingMs'], isA<int>());
-    expect(report['generationMs'], 12);
-    expect(report['firstModelDeltaMs'], isA<int>());
-    expect(report['untilReportMs'], isA<int>());
-    expect(report.toString(), isNot(contains('question')));
-  });
+  test(
+    'R01 keeps stage durations and first model delta without user content',
+    () async {
+      final tracker = TurnLatency();
+      final value = await tracker.measure('routingMs', () async => 'ok');
+      expect(value, 'ok');
+      tracker.add('generationMs', 5);
+      tracker.add('generationMs', 7);
+      tracker.firstModelDelta();
+      tracker.firstModelDelta();
+      final report = tracker.snapshot();
+      expect(report['routingMs'], isA<int>());
+      expect(report['generationMs'], 12);
+      expect(report['firstModelDeltaMs'], isA<int>());
+      expect(report['untilReportMs'], isA<int>());
+      expect(report.toString(), isNot(contains('question')));
+    },
+  );
 
   test('R01 records failed stage and rethrows without losing timing', () async {
     final tracker = TurnLatency();

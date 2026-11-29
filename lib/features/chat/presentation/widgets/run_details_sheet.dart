@@ -293,23 +293,25 @@ String _short(Object? v) {
   return s.length > 40 ? '${s.substring(0, 37)}…' : s;
 }
 
-String _latencyLabel(String key) => const {
-  'prepareMs': 'آماده‌سازی درخواست',
-  'modelLoadMs': 'آماده‌سازی Qwen',
-  'routingMs': 'انتخاب مسیر',
-  'webLookupMs': 'بررسی منابع بیرونی',
-  'promptAssemblyMs': 'ساخت ورودی مدل',
-  'sourceRoutingMs': 'محدودسازی منابع',
-  'directSourceSearchMs': 'جست‌وجوی مستقیم فایل‌ها',
-  'indexedSearchMs': 'جست‌وجوی نمایه',
-  'translationMs': 'ترجمه عبارت جست‌وجو',
-  'startAnswerMs': 'آماده‌سازی پاسخ',
-  'generationAndToolsMs': 'تولید و ابزارها',
-  'generationMs': 'تولید مدل (همه دورها)',
-  'zimLookupReportedMs': 'جمع زمان بررسی ZIM',
-  'pdfReadReportedMs': 'جمع زمان بررسی PDF',
-  'zimLookupCount': 'تعداد بررسی ZIM',
-  'pdfReadCount': 'تعداد بررسی PDF',
-  'firstModelDeltaMs': 'اولین خروجی مدل از شروع',
-  'untilReportMs': 'زمان تا ثبت گزارش',
-}[key] ?? key;
+String _latencyLabel(String key) =>
+    const {
+      'prepareMs': 'آماده‌سازی درخواست',
+      'modelLoadMs': 'آماده‌سازی Qwen',
+      'routingMs': 'انتخاب مسیر',
+      'webLookupMs': 'بررسی منابع بیرونی',
+      'promptAssemblyMs': 'ساخت ورودی مدل',
+      'sourceRoutingMs': 'محدودسازی منابع',
+      'directSourceSearchMs': 'جست‌وجوی مستقیم فایل‌ها',
+      'indexedSearchMs': 'جست‌وجوی نمایه',
+      'translationMs': 'ترجمه عبارت جست‌وجو',
+      'startAnswerMs': 'آماده‌سازی پاسخ',
+      'generationAndToolsMs': 'تولید و ابزارها',
+      'generationMs': 'تولید مدل (همه دورها)',
+      'zimLookupReportedMs': 'جمع زمان بررسی ZIM',
+      'pdfReadReportedMs': 'جمع زمان بررسی PDF',
+      'zimLookupCount': 'تعداد بررسی ZIM',
+      'pdfReadCount': 'تعداد بررسی PDF',
+      'firstModelDeltaMs': 'اولین خروجی مدل از شروع',
+      'untilReportMs': 'زمان تا ثبت گزارش',
+    }[key] ??
+    key;
