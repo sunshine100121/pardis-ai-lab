@@ -183,6 +183,10 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('goal_history_v1', '[{"objective":"Finished"}]');
       await prefs.setString(
+        'pala_memory_preferences_v1',
+        '{"learning":"automatic","retention":"untilDeleted","responseStyle":"systemDefault"}',
+      );
+      await prefs.setString(
         'model_sampling_variants_v1',
         '{"model":{"variants":[{"name":"Precise"}]}}',
       );
