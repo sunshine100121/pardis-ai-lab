@@ -16,6 +16,7 @@ import '../../../zim/zim_index_service.dart';
 import '../../../zim/zim_index_storage.dart';
 import '../../../zim/zim_index_overview.dart';
 import '../../../zim/zim_index_job_coordinator.dart';
+import '../../../zim/zim_library_reader_page.dart';
 
 class FolderKnowledgePage extends ConsumerStatefulWidget {
   const FolderKnowledgePage({super.key});
@@ -429,6 +430,28 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                               await _load();
                             },
                     ),
+                    if (isZim && f['enabled'] == true)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 16, end: 16, bottom: 8,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: OutlinedButton.icon(
+                            key: ValueKey('read-${FolderLibrary.sourceId(f['uri'] as String)}'),
+                            icon: const Icon(Icons.menu_book_outlined),
+                            label: const Text('مطالعه دانشنامه'),
+                            onPressed: _busy ? null : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ZimLibraryReaderPage(
+                                  sourceUri: f['uri'] as String,
+                                  sourceName: f['name'] as String,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (isZim)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(
