@@ -31,6 +31,20 @@ void main() {
     expect(ZimVideoSelection.localReference('../outside.webm'), isNull);
   });
 
+  test('R15 metadata separates online video from embedded ZIM video', () {
+    const html = '''
+      <video src="https://media.example/film.mp4"></video>
+      <iframe src="https://www.youtube.com/embed/abc123"></iframe>
+      <a href="https://media.example/film.mp4">repeat</a>
+      <a href="https://example.org/ordinary-article">article</a>
+      <video src="../I/inside.webm"></video>
+    ''';
+    expect(ZimVideoSelection.onlineVideoReferenceCount(html), 2);
+    final local = ZimVideoSelection.fromArticleHtml(html);
+    expect(local, hasLength(1));
+    expect(local.single.reference, '../I/inside.webm');
+  });
+
   test(
     'SRT and VTT captions preserve exact times and searchable transcript',
     () {
