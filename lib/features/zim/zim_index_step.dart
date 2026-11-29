@@ -18,6 +18,7 @@ class ZimIndexStep {
     required Future<bool> Function() sourceUnchanged,
     required Future<bool> Function() hasStorageHeadroom,
     Future<ZimSource> Function(String)? openSource,
+    ZimContentBatches? retainedReader,
     bool Function()? cancelled,
     int limit = 16,
   }) async {
@@ -37,7 +38,11 @@ class ZimIndexStep {
     if (!await sourceUnchanged())
       throw StateError('مشخصات منبع تغییر کرده است');
     checkScope();
-    final reader = await ZimContentBatches.open(
+    // R13: the owner-triggered service may keep one verified reader across
+    // several bounded batches. A stand-alone step still owns and closes its
+    // reader as before. Each batch independently checks scope, file version
+    // and storage headroom before committing.
+    final reader = retainedReader ?? await ZimContentBatches.open(
       uri,
       allowed: allowed,
       openSource: (path) async {
@@ -79,9 +84,6 @@ class ZimIndexStep {
       if (!await hasStorageHeadroom())
         throw StateError('فضای کافی برای نمایه‌سازی تأیید نشد');
       checkScope();
-      if (!await sourceUnchanged())
-        throw StateError('مشخصات منبع تغییر کرده است');
-      checkScope();
       if (batch.next != cursor) {
         index.commit(
           sourceId: id,
@@ -99,7 +101,7 @@ class ZimIndexStep {
         cancelled: batch.cancelled,
       );
     } finally {
-      await reader.close();
+      if (retainedReader == null) await reader.close();
     }
   }
 }
