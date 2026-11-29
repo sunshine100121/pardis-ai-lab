@@ -179,6 +179,44 @@ void main() {
     expect(hits.first.text, contains('evaporation'));
   });
 
+  test('R05 exact title outranks body and tag matches without inventing text', () {
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    final index = ZimContentIndex(db);
+    index.commit(
+      sourceId: garden,
+      fingerprint: fingerprint,
+      expectedCursor: 0,
+      batch: const ZimContentBatch(
+        [
+          (entry: 0, title: 'Mars telescope tags',
+           text: 'Mars Mars Mars telescope tags and related pages.'),
+          (entry: 1, title: 'مریخ',
+           text: 'مریخ سیاره چهارم منظومه شمسی است و متن واقعی مقاله در اینجا آمده است.'),
+          (entry: 2, title: 'Protecting geranium outside in winter',
+           text: 'Winter geranium protection requires checking outdoor frost conditions.'),
+          (entry: 3, title: 'Geranium tag',
+           text: 'Protecting geranium outside in winter is mentioned in this tag page.'),
+        ],
+        4, 4, 0, false,
+      ),
+      allowed: () => true,
+    );
+    final mars = index.search('مریخ', {garden: fingerprint});
+    expect(mars.first.title, 'مریخ');
+    expect(mars.first.entry, 1);
+    expect(mars.first.text, contains('سیاره چهارم'));
+    final geranium = index.search(
+      'Protecting geranium outside in winter',
+      {garden: fingerprint},
+    );
+    expect(geranium.first.title, 'Protecting geranium outside in winter');
+    expect(geranium.first.entry, 2);
+    expect(geranium.first.text, contains('outdoor frost'));
+    expect(index.search('iFixit', {garden: fingerprint}), isEmpty);
+    expect(index.search('مریخ', {medical: fingerprint}), isEmpty);
+  });
+
   test('logical quota failure leaves the index and cursor unchanged', () {
     final db = sqlite3.openInMemory();
     addTearDown(db.close);
