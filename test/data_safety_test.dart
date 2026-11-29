@@ -210,6 +210,10 @@ void main() {
       }
       expect(prefs.getString('goal_history_v1'), contains('Finished'));
       expect(
+        prefs.getString('pala_memory_preferences_v1'),
+        contains('untilDeleted'),
+      );
+      expect(
         prefs.getString('model_sampling_variants_v1'),
         contains('Precise'),
       );
