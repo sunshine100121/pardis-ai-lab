@@ -1,5 +1,5 @@
 name: PALA R11/R12 targeted index status and lifecycle (NO APK)
-# R11 widget fixture fully executes filesystem setup under tester.runAsync.
+# R11 widget also waits for async saved-index UI state with bounded pumps.
 on:
   push:
     branches:
