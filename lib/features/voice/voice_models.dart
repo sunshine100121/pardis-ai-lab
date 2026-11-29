@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../../data/storage/model_storage.dart';
 import 'vosk_local_models.dart';
+import 'vosk_official_download.dart';
 
 /// One pinned, hash-checked download of the on-device voice.
 class VoiceFile {
@@ -239,7 +240,8 @@ class VoiceModels {
     if (target == null) return;
     if (pack.id == voskPersian.id) {
       final dir = await ModelStorage.modelsDir();
-      final zip = await ModelStorage.modelFile(pack.files.single.fileName);
+      final zip = await VoskOfficialDownload.resolve(
+        pack.files.single.fileName);
       await VoskLocalModels.installOfficialZip(
         zip,
         target: Directory(p.join(dir.path, target)),
@@ -320,6 +322,17 @@ class VoiceModels {
   }
 
   static Future<void> delete(VoicePack pack) async {
+    if (pack.id == voskPersian.id) {
+      final directory = Directory(
+        await ModelStorage.resourcePath(voskPersian.unpackTo!),
+      );
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+      // Preserve the verified ZIP so the owner can re-enable it without
+      // redownloading. This function runs only after the explicit delete tap.
+      return;
+    }
     // A file another installed pack lists too (the Silero detector) stays.
     final shared = <String>{};
     for (final other in all) {
