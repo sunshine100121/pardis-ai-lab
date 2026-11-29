@@ -42,6 +42,7 @@ class DownloadProgress {
 class DownloadManager {
   final Dio _dio;
   final Future<File> Function(String) _resolve;
+  final Future<String> Function(String) _hashAndValidate;
   final Map<String, CancelToken> _tokens = {};
   final Map<String, Completer<void>> _finished = {};
   final Map<String, StreamController<DownloadProgress>> _controllers = {};
@@ -57,6 +58,7 @@ class DownloadManager {
   DownloadManager({
     Dio? dio,
     Future<File> Function(String)? resolve,
+    Future<String> Function(String)? hashAndValidate,
     Future<DeviceStorage?> Function()? storage,
     SystemDownloads? system,
     this.pollInterval = const Duration(milliseconds: 700),
@@ -69,6 +71,7 @@ class DownloadManager {
              ),
            ),
        _resolve = resolve ?? ModelStorage.modelFile,
+       _hashAndValidate = hashAndValidate ?? ModelStorage.validateAndHash,
        _storage = storage ?? ModelStorage.availableStorage,
        _system = system ?? (resolve == null ? SystemDownloads.platform : null);
 
@@ -240,7 +243,7 @@ class DownloadManager {
         }
         if (exists &&
             (await file.length() != f.sizeBytes ||
-                (await ModelStorage.validateAndHash(file.path)).toLowerCase() !=
+                (await _hashAndValidate(file.path)).toLowerCase() !=
                     f.sha256.toLowerCase())) {
           throw const DownloadException(
             'An unverified model already exists at this path. Remove it before replacing.',
@@ -534,7 +537,7 @@ class DownloadManager {
     );
     String actual;
     try {
-      actual = await ModelStorage.validateAndHash(part.path);
+      actual = await _hashAndValidate(part.path);
     } on FormatException {
       await part.delete();
       rethrow;
