@@ -86,8 +86,12 @@ class ZimImageSelection {
       'زمستان': ['winter'],
       'یخبندان': ['frost'],
     };
+    var bilingualTopic = false;
     for (final item in bilingualSubjects.entries) {
-      if (terms.contains(item.key)) terms.addAll(item.value);
+      if (terms.contains(item.key)) {
+        bilingualTopic = true;
+        terms.addAll(item.value);
+      }
     }
     final seen = <String>{};
     final found = <ZimImageCandidate>[];
@@ -151,7 +155,9 @@ class ZimImageSelection {
     found.sort((a, b) => b.score.compareTo(a.score));
     // No matching caption/path means no evidence that an image answers this
     // question; keep the source article but suppress unrelated thumbnails.
-    final relevant = found.where((candidate) => candidate.score > 0).toList();
+    final relevant = bilingualTopic
+        ? found.where((candidate) => candidate.score > 0).toList()
+        : found;
     return ZimImageSelection(
       found.length,
       List.unmodifiable(relevant.take(candidateLimit)),
