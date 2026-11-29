@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/pala-r-source-check.yml
       - docs/PALA_R01_SOURCE_GATE_2026-11-29.trigger
+      - docs/PALA_R02_SOURCE_GATE_2026-11-29.trigger
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   focused-source:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,55 +28,73 @@ jobs:
         with:
           flutter-version: '3.47.5'
           cache: true
-      - name: Preserve PALA native and offline source baseline
+      - name: Preserve native and offline source baseline
         run: python3 scripts/check_offline_baseline.py
-      - name: Locked dependency resolution
+      - name: Resolve pinned packages without drift
         run: flutter pub get --enforce-lockfile
-      - name: Format R01 source and test files
+      - name: Apply Dart formatting only to reviewed R01/R02 source
         run: |
           dart format \
             lib/features/chat/domain/turn_latency.dart \
+            lib/features/chat/domain/local_chat_routing.dart \
             lib/features/chat/domain/entities/turn_run.dart \
             lib/features/chat/presentation/providers/chat_turn.dart \
             lib/features/chat/presentation/providers/chat_provider.dart \
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
             test/turn_latency_test.dart \
-            test/turn_run_latency_test.dart
+            test/turn_run_latency_test.dart \
+            test/local_chat_routing_test.dart \
+            test/chat_test.dart
           git diff --check
           git add \
             lib/features/chat/domain/turn_latency.dart \
+            lib/features/chat/domain/local_chat_routing.dart \
             lib/features/chat/domain/entities/turn_run.dart \
             lib/features/chat/presentation/providers/chat_turn.dart \
             lib/features/chat/presentation/providers/chat_provider.dart \
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
             test/turn_latency_test.dart \
-            test/turn_run_latency_test.dart
+            test/turn_run_latency_test.dart \
+            test/local_chat_routing_test.dart \
+            test/chat_test.dart
           if ! git diff --cached --quiet; then
             git config user.name 'PALA CI'
             git config user.email 'actions@users.noreply.github.com'
-            git commit -m 'style(pala-r01): apply Dart formatter only [skip ci]'
+            git commit -m 'style(pala-r02): apply Dart formatting [skip ci]'
             git push origin HEAD:refs/heads/pala/integrated-m01-m06-tablet-2026-11-23
           fi
-      - name: Analyze R01 timing and affected chat/source code
+      - name: Analyze R01/R02 source, routing, chat and tests
         run: |
           flutter analyze --no-fatal-infos --no-fatal-warnings \
             lib/features/chat/domain/turn_latency.dart \
+            lib/features/chat/domain/local_chat_routing.dart \
             lib/features/chat/domain/entities/turn_run.dart \
             lib/features/chat/presentation/providers/chat_provider.dart \
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
             test/turn_latency_test.dart \
-            test/turn_run_latency_test.dart
-      - name: Focused latency, persisted metrics and indexed retrieval regression tests
+            test/turn_run_latency_test.dart \
+            test/local_chat_routing_test.dart \
+            test/chat_test.dart
+      - name: Prepare locked PDFium for chat fixtures
+        run: |
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
+      - name: R01/R02 routing and indexed source regression tests
         run: |
           flutter test --concurrency=1 \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
-            test/zim_indexed_project_search_test.dart
-      - name: Assert no changes from formatting, dependencies or tests
+            test/zim_indexed_project_search_test.dart \
+            test/local_chat_routing_test.dart
+      - name: R02 real chat integration (no APK)
+        run: flutter test --concurrency=1 test/chat_test.dart --plain-name 'R02'
+      - name: Check frozen dependency and source-only result
         run: |
           git diff --check
           git diff --exit-code -- pubspec.yaml pubspec.lock
-          echo 'PALA_R01_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
+          echo 'PALA_R02_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
