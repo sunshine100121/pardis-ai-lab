@@ -23,9 +23,9 @@ class ZimQueryTranslation {
       (pattern: RegExp(r'بادام|almond'), terms: ['almond']),
       (pattern: RegExp(r'گردو|walnut'), terms: ['walnut']),
       (pattern: RegExp(r'انجیر|\bfig\b'), terms: ['fig']),
-      (pattern: RegExp(r'شمعدانی|\\bgeranium\\b|\\bpelargonium\\b'), terms: ['geranium', 'pelargonium']),
-      (pattern: RegExp(r'مریخ|\\bmars\\b'), terms: ['mars']),
-      (pattern: RegExp(r'زمستان|\\bwinter\\b'), terms: ['winter']),
+      (pattern: RegExp(r'شمعدانی|\bgeranium\b|\bpelargonium\b'), terms: ['geranium', 'pelargonium']),
+      (pattern: RegExp(r'مریخ|\bmars\b'), terms: ['mars']),
+      (pattern: RegExp(r'زمستان|\bwinter\b'), terms: ['winter']),
       (
         pattern: RegExp(r'گیاه|کاشت|درخت|باغ|\btrees?\b|\bgarden\b|plant'),
         terms: ['tree', 'plant'],
