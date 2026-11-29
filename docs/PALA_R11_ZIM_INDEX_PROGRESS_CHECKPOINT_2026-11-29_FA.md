@@ -22,3 +22,10 @@
 - GitHub Actions `46273564406` = **SUCCESS**: خط مبنا، وابستگی‌های ثابت، تحلیل Flutter، ۵ تست status/lifecycle و **یک تست ویجت R11** موفق شدند. https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46273564406
 - خطاهای تست‌های پیشین عمدتاً چرخه غیرهم‌زمان I/O و نبود mock افزونه OCR در محیط Flutter بودند. OCR اختیاری دیگر نبود افزونه را به خطای صفحه تبدیل نمی‌کند؛ مسیر آزمون هم mock شده است. کد مستقل از تبلت تأیید شد؛ آزمون دستگاه باقی است.
 - وضعیت R11: **۱۰۰٪ کدنویسی و گیت محدود سورس**؛ نمایش واقعی درصد دانشنامه‌های کاربر فقط پس از انتشار برنامه و مشاهده مستقیم تأیید می‌شود.
+
+## نتیجه تأیید نهایی CI سورس — ۲۹ نوامبر ۲۰۲۶
+- **R11: SOURCE=PASS، TARGETED_ANALYZE=PASS، TESTS=PASS.** آزمون محدود مشترک R11/R12: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46273564406، نتیجه GitHub Actions **SUCCESS**.
+- کنترل `scripts/check_offline_baseline.py`، `flutter pub get --enforce-lockfile`، `flutter analyze`، آماده‌سازی native PDFium، **۵ آزمون unit موفق** (۲ وضعیت نمایه R11 + ۳ توقف/ادامه R12) و **۱ آزمون رابط R11 موفق**؛ جمع **۶ آزمون PASS**؛ هیچ APK ساخته نشد.
+- خطاهای میانی آزمون رابط (FakeAsync، پیش‌نیاز PDFium، نبود mock افزونه `path_provider`) با اصلاح harness و fail-safe اختیاری OCR رفع شدند. آزمون نهایی روی Commit `c4d8eeabd9704bc1dbe1ba08ef5a5e5099c54b37` سبز شد. هیچ‌یک شواهدی از خرابی محتوای دانشنامه یا DB مالک نبود.
+- **REAL_ANDROID_DEVICE=NOT_VERIFIED**؛ درصد واقعیِ آرشیوهای تبلت خوانده نشده، RAM/باتری و عملکرد پس از قفل صفحه/کشته شدن فرایند هنوز آزمایش نشده‌اند؛ R19 گیت یکپارچگی دستگاه است. استمرار بعد از خروج از widget در *همان فرایند زنده* و توقف دستی در تست واحد تأیید شده؛ پس از Android Force Stop ادامه خودکار تضمین نشده است.
+- **ROLLBACK:** فقط فایل‌های اجرایی و آزمون‌های R11 را `git revert` کنید؛ به GGUF، ZIM، PDF، SQLite نمایه مالک یا Checkpointهای قدیمی دست نزنید.
