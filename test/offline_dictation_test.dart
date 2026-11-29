@@ -142,7 +142,7 @@ if (call.method == 'capabilities') {
       expect(container.read(voiceProvider).listening, false);
       expect(
         container.read(voiceProvider).error,
-        contains('تشخیص گفتار آفلاین'),
+        contains('موتور آفلاین Android'),
       );
       expect(generalCalls, isEmpty);
       container.dispose();
