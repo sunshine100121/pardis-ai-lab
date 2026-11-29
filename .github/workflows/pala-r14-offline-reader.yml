@@ -1,0 +1,46 @@
+name: PALA R14 offline encyclopedia reader (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r14-offline-reader.yml
+      - lib/features/zim/zim_archive.dart
+      - lib/features/zim/zim_library_reader.dart
+      - lib/features/zim/zim_library_reader_page.dart
+      - lib/features/settings/presentation/screens/folder_knowledge_page.dart
+      - test/pala_r14_reader_test.dart
+      - test/support/persian_zim_fixture.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  offline-reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Check offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Enforce exact dependency lock
+        run: flutter pub get --enforce-lockfile
+      - name: Format touched code only in ephemeral runner
+        run: |
+          dart format lib/features/zim/zim_archive.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/settings/presentation/screens/folder_knowledge_page.dart test/pala_r14_reader_test.dart test/support/persian_zim_fixture.dart
+      - name: Analyze reader and UI
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_archive.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/settings/presentation/screens/folder_knowledge_page.dart test/pala_r14_reader_test.dart
+      - name: Test archive browser, safe links, bookmarks and navigation
+        run: |
+          flutter test --concurrency=1 test/pala_r14_reader_test.dart test/zim_content_index_test.dart test/offline_zim_reliability_test.dart
+      - name: Verify source-only, unchanged dependencies
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R14_SOURCE_CI=PASS; APK_BUILT=NO; TABLET_NOT_VERIFIED'
