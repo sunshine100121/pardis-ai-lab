@@ -674,4 +674,77 @@ void main() {
       expect(find.text('Heart'), findsOneWidget);
     },
   );
+  testWidgets('R20 home has four simple entries; advanced hidden until tap',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'pala_voice_android_tts_engine_v1': 'com.hayaitts.gyro',
+      'pala_voice_android_tts_voice_v1': 'Gyro',
+    });
+    final container = await pump(tester, ready: {},
+        settings: const InferenceSettings(
+          localeCode: 'fa', listeningModel: 'vosk-fa',
+        ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('r20-open-stt')), findsOneWidget);
+    expect(find.byKey(const Key('r20-open-tts')), findsOneWidget);
+    expect(find.byKey(const Key('r20-open-conversation')), findsOneWidget);
+    expect(find.byKey(const Key('r20-open-advanced')), findsOneWidget);
+    expect(find.byKey(const Key('vosk-download')), findsNothing);
+    expect(find.byKey(const Key('persian-tts-engine-manager')), findsNothing);
+    expect(find.textContaining('Gyro'), findsWidgets);
+    final before = container.read(settingsProvider);
+    await openVoicePage(tester, 'stt');
+    expect(find.byKey(const Key('persian-stt-try')), findsOneWidget);
+    expect(find.byKey(const Key('vosk-download')), findsNothing);
+    expect(find.textContaining('نیازمند'), findsWidgets);
+    await tester.tap(find.byKey(const Key('r20-voice-back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('r20-open-advanced')), findsOneWidget);
+    await openVoicePage(tester, 'advanced');
+    expect(find.byKey(const Key('vosk-download')), findsOneWidget);
+    expect(find.byKey(const Key('persian-tts-engine-manager')), findsNothing);
+    expect(container.read(settingsProvider).listeningModel, before.listeningModel);
+    expect(container.read(settingsProvider).readingVoice, before.readingVoice);
+  });
+
+  testWidgets('R20 TTS and conversation one tap, back preserves existing settings',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'pala_voice_android_tts_engine_v1': 'com.hayaitts.gyro',
+      'pala_voice_android_tts_voice_v1': 'Gyro',
+    });
+    final container = await pump(tester, ready: {},
+      settings: const InferenceSettings(localeCode: 'fa', naturalVoice: true));
+    await openVoicePage(tester, 'tts');
+    expect(find.byKey(const Key('persian-tts-engine-manager')), findsOneWidget);
+    expect(find.byKey(const Key('reading-speed')), findsOneWidget);
+    expect(find.byKey(const Key('voice-add')), findsNothing);
+    await tester.tap(find.byKey(const Key('r20-voice-back')));
+    await tester.pumpAndSettle();
+    await openVoicePage(tester, 'conversation');
+    expect(find.byKey(const Key('natural-voice')), findsOneWidget);
+    expect(find.byKey(const Key('spoken-length')), findsOneWidget);
+    expect(container.read(settingsProvider).naturalVoice, true);
+    await tester.tap(find.byKey(const Key('r20-voice-back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('r20-open-stt')), findsOneWidget);
+    expect(container.read(settingsProvider).naturalVoice, true);
+  });
+
+  testWidgets('R20 Persian view uses RTL with tablet width and no forced downloads',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 1920);
+    final container = await pump(tester, ready: {},
+      settings: const InferenceSettings(localeCode: 'fa'));
+    await tester.pumpAndSettle();
+    final direction = Directionality.of(
+        tester.element(find.byKey(const Key('r20-voice-root'))));
+    expect(direction, TextDirection.rtl);
+    expect((container.read(voiceModelsProvider.notifier) as _Packs).downloaded,
+        isEmpty);
+    await openVoicePage(tester, 'tts');
+    expect(find.textContaining('Pocket'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
 }
