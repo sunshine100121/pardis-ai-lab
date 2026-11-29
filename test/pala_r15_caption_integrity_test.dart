@@ -116,6 +116,14 @@ void main() {
       throwsStateError,
     );
     expect((await ZimCaptionCache.read(id)).single.text, 'سلام');
+    var checks = 0;
+    await expectLater(
+      ZimCaptionCache.saveAtomic(id, revision2,
+        cancelled: () => ++checks >= 2),
+      throwsStateError,
+    );
+    expect(checks, 2);
+    expect((await ZimCaptionCache.read(id)).single.text, 'سلام');
     expect((await ZimCaptionCache.read('$id|rev2')), isEmpty);
     final active = await ZimCaptionCache.fileFor(id);
     expect(await File('${active.path}.pending').exists(), false);
