@@ -125,3 +125,8 @@
 - `docs/PALA_M01_M06_TABLET_INTEGRATION_CHECKPOINT_2026-11-23_FA.md`
 - `docs/PALA_M16_SIMPLE_UPDATE_RUNBOOK_2026-11-21_FA.md` در شاخه قدیمی `pala/m16-release-gate-034-2026-11-21`
 - `docs/PALA_034_M09_M10_Voice_Integration_2026-11-20_FA.md`
+
+## وضعیت اجرای سری دوم — ۲۹ نوامبر ۲۰۲۶
+- **R01 اجرا شد**: اندازه‌گیری‌های زمان‌بندی در گزارش موجود هر پاسخ افزوده شد؛ آزمون سبک سورس در GitHub `46263642001`: **۸ PASS، تحلیل ایستا PASS، خط مبنا PASS**. Checkpoint: `docs/PALA_R01_LATENCY_BASELINE_CHECKPOINT_2026-11-29_FA.md`.
+- **R01 روی دستگاه:** `NOT_VERIFIED`، چون طبق تصمیم مالک هنوز APK ساخته یا نصب نشده است. بهبود سرعت هنوز ادعا نشده؛ اندازه‌گیری روی Galaxy Tab در گیت انتشار R19 انجام می‌شود.
+- **R02–R19:** اجرا نشده‌اند؛ فقط با درخواست بعدی مالک شروع خواهند شد.
