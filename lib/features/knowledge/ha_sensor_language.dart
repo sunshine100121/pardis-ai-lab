@@ -109,6 +109,20 @@ class HaSensorLanguage {
   /// An unspecific "How hot should rosemary be?" is NOT a live observation.
   static bool isLiveQuestion(String question) {
     final q = normalize(question);
+    // R03: Persian "می‌توان" normalizes to "می توان". This is a verb,
+    // NOT an electrical power reading. Explicit document requests and
+    // explanations must never be sent to Home Assistant.
+    if (RegExp(
+          r'(^| )(?:می توان|میتوان|می تونم|می تونی|می تونیم|می تواند|'
+          r'می توانید|می تونید|می خواهند)( |$)',
+        ).hasMatch(q) ||
+        RegExp(
+          r'دانشنامه|آرشیو|مقاله|در فایل|در سند|'
+          r'\b(?:pdf|zim)\b|روش کار|مفهوم|تعریف|تفاوت',
+          caseSensitive: false,
+        ).hasMatch(q)) {
+      return false;
+    }
     if (q.isEmpty ||
         _has(q, [
           'دیروز',
@@ -151,12 +165,21 @@ class HaSensorLanguage {
         ])) {
       return false;
     }
-    final asksReading = RegExp(
-      r'(^| )(چقدره|چقدره؟|چقدر|چنده|چند|چطوره|چطورن|چیست|چیه|'
+    final readingForm = RegExp(
+      r'(^| )(چقدره|چقدر|چنده|چند|چطوره|چطورن|'
       r'چه وضعی|وضعیت|میزان|مقدار|الان|همین الان|فعلی|'
-      r'گزارش|نشان میده|نشون میده|است|هست|'
+      r'گزارش|نشان میده|نشون میده|'
       r'how much|current|right now|reading|value)( |$)',
     ).hasMatch(q);
+    // "توان برق چیست؟" is a definition, not a sensor query.
+    // A bare "چیست/چیه/است/هست" needs explicit current-measurement context.
+    final readingWithContext =
+        _has(q, ['چیست', 'چیه', 'است', 'هست']) &&
+        _has(q, [
+          'همین الان', 'الان', 'فعلی', 'اکنون',
+          'مقدار', 'میزان', 'وضعیت', 'حسگر', 'سنسور',
+        ]);
+    final asksReading = readingForm || readingWithContext;
     final asksSensor = _kind(q) != null || _has(q, ['حسگر', 'سنسور', 'sensor']);
     return asksSensor && asksReading;
   }
