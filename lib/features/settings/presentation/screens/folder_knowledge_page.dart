@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import '../../../knowledge/knowledge_read_status.dart';
 import '../../../zim/zim_index_service.dart';
 import '../../../zim/zim_index_storage.dart';
 import '../../../zim/zim_index_overview.dart';
+import '../../../zim/zim_index_job_coordinator.dart';
 
 class FolderKnowledgePage extends ConsumerStatefulWidget {
   const FolderKnowledgePage({super.key});
@@ -30,26 +32,44 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
   bool _busy = false;
   String? _error;
   String? _indexMessage;
-  ZimIndexService? _indexService;
+  late final ZimIndexJobCoordinator _indexJob;
   PdfIndexService? _pdfIndexService;
   bool _ocrReady = false;
   final _probe = TextEditingController(text: 'مریخ');
   List<dynamic> _checks = [];
   @override
   void dispose() {
-    _indexService?.stop();
+    _indexJob.removeListener(_onIndexJobChanged);
+    // Leaving this screen must never stop ZIM indexing.
     _pdfIndexService?.stop();
     _probe.dispose();
     super.dispose();
   }
 
+  void _onIndexJobChanged() {
+    if (!mounted) return;
+    final wasRunning = _indexingUri != null;
+    setState(() {
+      _indexMessage = _indexJob.message;
+      _indexingUri = _indexJob.running ? _indexJob.uri : null;
+      _workingProgress = _indexJob.running && _indexJob.total > 0
+          ? ZimIndexOverviewItem(
+              ZimIndexStage.paused,
+              cursor: _indexJob.cursor,
+              total: _indexJob.total,
+              skipped: _indexJob.skipped,
+            )
+          : null;
+    });
+    if (wasRunning && !_indexJob.running) unawaited(_load());
+  }
+
   Future<void> _indexArchive(String uri) async {
+    if (_indexJob.running) return;
     setState(() {
       _busy = true;
       _error = null;
       _indexMessage = null;
-      _indexingUri = uri;
-      _workingProgress = null;
     });
     try {
       final storage = await ref.read(zimIndexStorageProvider.future);
@@ -86,53 +106,16 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
         ),
       );
       if (!mounted || limit == null) return;
-      final service = ZimIndexService(
-        ref.read(folderLibraryProvider),
-        storage.withDatabaseLimit(limit),
-      );
-      setState(() => _indexService = service);
-      final result = await service.run(
-        uri: uri,
-        allowed: () => mounted,
-        onProgress: (cursor, total, skipped) {
-          if (mounted) {
-            setState(() {
-              _workingProgress = ZimIndexOverviewItem(
-                ZimIndexStage.paused,
-                cursor: cursor,
-                total: total,
-                skipped: skipped,
-              );
-              _indexMessage =
-                  'نمایه‌سازی: $cursor از $total مدخل؛ موارد ردشده: $skipped';
-            });
-          }
-        },
-      );
-      if (mounted)
-        setState(
-          () => _indexMessage = result.cancelled
-              ? 'نمایه‌سازی متوقف شد؛ ادامه از مدخل ${result.cursor} ممکن است.'
-              : 'نمایه‌سازی به پایان رسید؛ موارد ردشده: ${result.skipped}.',
-        );
+      _indexJob.start(sourceUri: uri, storage: storage, databaseLimit: limit);
     } on StateError catch (e) {
-      if (mounted) setState(() => _indexMessage = '${e.message}');
+      if (mounted) setState(() => _indexMessage = e.message);
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _indexMessage =
-              'نمایه‌سازی انجام نشد؛ فضا، فایل و دسترسی را بررسی کنید.',
-        );
-    } finally {
-      _indexService = null;
       if (mounted) {
-        await _load();
-        setState(() {
-          _indexingUri = null;
-          _workingProgress = null;
-          _busy = false;
-        });
+        setState(() => _indexMessage =
+            'نمایه‌سازی شروع نشد؛ منابع و فضای ذخیره را بررسی کنید.');
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -226,6 +209,18 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
   @override
   void initState() {
     super.initState();
+    _indexJob = ref.read(zimIndexJobProvider);
+    _indexingUri = _indexJob.running ? _indexJob.uri : null;
+    _indexMessage = _indexJob.message;
+    if (_indexJob.running && _indexJob.total > 0) {
+      _workingProgress = ZimIndexOverviewItem(
+        ZimIndexStage.paused,
+        cursor: _indexJob.cursor,
+        total: _indexJob.total,
+        skipped: _indexJob.skipped,
+      );
+    }
+    _indexJob.addListener(_onIndexJobChanged);
     _load();
     PdfOcrModels.ready().then((ready) {
       if (mounted) setState(() => _ocrReady = ready);
@@ -328,11 +323,11 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
             spacing: 12,
             children: [
               FilledButton(
-                onPressed: _busy ? null : () => _refresh(true),
+                onPressed: _busy || _indexJob.running ? null : () => _refresh(true),
                 child: const Text('انتخاب پوشه دانش'),
               ),
               OutlinedButton(
-                onPressed: _busy ? null : () => _refresh(false),
+                onPressed: _busy || _indexJob.running ? null : () => _refresh(false),
                 child: const Text('بازخوانی منابع'),
               ),
               OutlinedButton(
@@ -348,10 +343,10 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) Text(_error!),
           if (_indexMessage != null) Text(_indexMessage!),
-          if (_indexService != null || _pdfIndexService != null)
+          if (_indexJob.running || _pdfIndexService != null)
             TextButton(
               onPressed: () {
-                _indexService?.stop();
+                _indexJob.stop();
                 _pdfIndexService?.stop();
               },
               child: const Text('توقف نمایه‌سازی'),
@@ -391,7 +386,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                               ),
                               tooltip: 'نمایه‌سازی متن دانشنامه',
                               icon: const Icon(Icons.manage_search),
-                              onPressed: _busy || f['enabled'] != true
+                              onPressed: _busy || _indexJob.running || f['enabled'] != true
                                   ? null
                                   : () => _indexArchive(f['uri'] as String),
                             )
@@ -402,7 +397,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                               ),
                               tooltip: 'نمایه‌سازی همه صفحات PDF',
                               icon: const Icon(Icons.text_snippet_outlined),
-                              onPressed: _busy || f['enabled'] != true
+                              onPressed: _busy || _indexJob.running || f['enabled'] != true
                                   ? null
                                   : () => _indexPdf(f['uri'] as String),
                             )
@@ -411,7 +406,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                         '${_sourceStatus(f, counts, verified)} · ${f['size']} بایت',
                       ),
                       value: f['enabled'] == true,
-                      onChanged: _busy
+                      onChanged: _busy || _indexJob.running
                           ? null
                           : (v) async {
                               await ref
