@@ -65,3 +65,36 @@ https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46294138858
 - معیار پذیرش **real-device و کیفیت نهایی پاسخ مدل** همچنان `NOT_VERIFIED` و به R19 وابسته است.
 - **درصد مرحله توسعه/آزمون سورس R13 = ۸۵٪**؛ این درصد شاخص مدیریتی است، نه ادعای ۸۵٪ افزایش سرعت. مجموع سری دوم: ۱۲ مأموریت کامل + R13 با ۰٫۸۵ از ۲۰ = **۶۴٫۲۵٪**. بقیه مأموریت‌ها به وضعیت قبلی هستند.
 - برای پذیرش باقیمانده باید همان پرسش با فایل ZIM واقعی، index موجود و روش مستقیم بدون حذف index، cold/warm، ۳–۵ تکرار، بررسی کیفیت استناد و متن واقعی خروجی Qwen، RAM، حرارت و first-token روی Galaxy Tab S10 Ultra انجام شود؛ استفاده از نسخه تجمیعی R19 با تأیید مالک.
+
+
+## مرحله نهایی تکمیل سورس R13 — ۲۹ نوامبر ۲۰۲۶
+**این بخش آخرین و معتبرترین وضعیت R13 است** و درصد قبلی ۸۵٪ (فقط سورس) را جایگزین می‌کند. معیار عملیِ دستگاه همچنان مستقل است.
+
+### تغییرات و گیت بسته‌شده
+- `lib/features/zim/zim_index_step.dart`: callback اختیاری `onStage` فقط با نام فاز و زمان میکروثانیه برای preflight / reader_extract / revalidate_commit. خواندن و commit، کنترل مجوز، fingerprint، storage quota و SQLite transaction دست‌نخورده باقی ماند.
+- `lib/features/zim/zim_index_service.dart`: callback اختیاری `onDiagnostics` با totalElapsedUs، تعداد batch، بازشدن SAF، جمع زمان فازها و `ProcessInfo.currentRss` در ابتدا/حداکثر نمونه‌های دوره‌ای. این **RSS کل فرایند** است، نه RAM اختصاصی indexing و نه قله دقیق؛ هیچ سنجه حرارت اختراع نشده است. callback پس از بستن Reader و DB اجرا می‌شود و خطای listener مسیر cleanup را مختل نمی‌کند. هیچ متن پرسش، نام خصوصی سند یا URI ذخیره نمی‌شود.
+- `lib/features/zim/zim_index_job_coordinator.dart`: مقدار `lastDiagnostics` برای مشاهده در وضعیت جاری و نمایش کوتاه «زمان ... ثانیه؛ بازکردن فایل ... بار» در همان پیام وضعیت موجود؛ بدون صفحه جدید و بدون تغییر در اجازه‌ها. شروع عملیات جدید وضعیت قبلی را پاک می‌کند.
+- `test/pala_r13_index_speed_quality_test.dart`: تأیید آمار، بازشدن فقط یک‌باره ZIM، فازهای اندازه‌گیری‌شده و نبود شناسه‌های خصوصی در گزارش.
+- `test/zim_index_job_coordinator_test.dart`: تأیید نمایش زمان و تعداد open در همان وضعیت مالک؛ R11/R12 lifecycle و قطع/ادامه محافظت می‌شوند.
+- Workflow R13 شامل `test/index_first_order_test.dart` واقعی با ZIM fixture، SQLite و SAF mock است: وقتی hit مستند و مجاز از index بازمی‌گردد، **اسکن دوم ZIM رخ نمی‌دهد**؛ با miss، fallback فقط در scope همان پروژه اجرا می‌شود. آزمون‌های دیگر FTS/IndexFirst/step/service/coordinator نیز اجرا می‌شوند.
+
+### نتیجه CI نهایی
+https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46295786424 — **SUCCESS / ۲۲ PASS / ۰ FAIL**؛ baseline رسمی و Flutter Analyze و وابستگی‌های قفل‌شده PASS؛ بدون APK.
+
+| معیار آخرین اجرای Linux fixture | Reader مشترک | Reader قدیمی هر batch |
+|---|---:|---:|
+| میانه ۷ اجرا، SAF با تأخیر مصنوعی ۲ ms | ۹۳۹۴ µs | ۲۶۶۱۱ µs |
+| میانه ۷ اجرا، بدون تأخیر مصنوعی | ۴۴۳۶ µs | ۶۹۵۷ µs |
+| تعداد بازشدن ZIM در هر عملیات | ۱ | ۷ در fixture |
+
+- مقایسه جست‌وجوی همان سؤال `walnut irrigation`: index=۵۶۲ µs در برابر scan مستقیم=۲۸۱۹ µs؛ متن شاهد، عنوان مقاله و منشأ یکسان. نسبت‌ها مختص fixture و runner مشترک هستند.
+- آزمایش‌هایی درباره کاهش تعداد open، استناد صحیح، جلوگیری از duplicate scan، زمان‌بندی گام‌ها، قابلیت توقف/ادامه و گزارش قابل‌مشاهده مالک در **سورس و CI** بسته شدند.
+- سنجه ProcessInfo RAM در سورس جمع‌آوری می‌شود؛ مقدار واقعی آن روی تبلت هنوز در دسترس نیست. دما/حرارت و زمان نخستین توکن Qwen تنها با اجرای دستگاه قابل سنجش هستند.
+
+### وضعیت نهایی تفکیک‌شده
+- **R13_SOURCE_IMPLEMENTATION=100%**؛ تمام اقدام‌های مجاز این مأموریت در مرحله سورس و CI تکمیل شده‌اند.
+- **R13_FOCUSED_CI=PASS**؛ ۲۲ آزمون موفق. آزمون روی ZIM و PDF واقعی مالک یا Qwen3.5 9B انجام نشده است.
+- **R13_REAL_DEVICE_ACCEPTANCE=NOT_VERIFIED**؛ این به‌معنای ۱۰۰٪ پذیرش مأموریت در محیط واقعی نیست. معیار واقعی فقط پس از انتشار تجمیعی و تأیید مالک در R19 بررسی می‌شود: نرخ توکن، first-token، cold/warm، RAM فرایند، حرارت، عملکرد صفحه، اصالت استناد و افت/بهبود در فایل واقعی.
+- **APK_BUILT=NO؛ INSTALLED_TABLET_DATA_CHANGED=NO؛ NO_USER_INDEX_DELETION**.
+- شاخص پیشرفت **سورس** سری دوم: R01–R13 همگی ۱۰۰٪ سورس (۱۳ از ۲۰) = **۶۵٪**؛ R14–R20 به‌عنوان مأموریت‌های مستقل همچنان ۰٪ این سری، نه فقدان کل قابلیت‌ها.
+- Rollback: فقط commitهای تکمیلی R13 را revert کنید؛ `zim_index_step.dart` و `zim_index_service.dart` instrumentation و `zim_index_job_coordinator.dart` پیام وضعیت، تست‌های CI. هیچ schema یا داده کاربر تغییر نکرده و rollback نصب لازم نیست.
