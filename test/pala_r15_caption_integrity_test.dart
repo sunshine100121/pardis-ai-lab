@@ -32,6 +32,14 @@ void main() {
     );
   });
 
+  test('R15 Persian speech bypasses Qwen only when script is credible', () {
+    expect(ZimVideoRuntime.isPersianTranscript('سلام به خانه', 'fa'), true);
+    expect(ZimVideoRuntime.isPersianTranscript('سلام به خانه', ''), true);
+    expect(ZimVideoRuntime.isPersianTranscript('hello world', ''), false);
+    expect(ZimVideoRuntime.isPersianTranscript('سلام', 'en'), false);
+    expect(ZimVideoRuntime.isPersianTranscript('', 'fa'), false);
+  });
+
   test('R15 cancellation before/after translation never produces partial captions', () async {
     final lines = [
       ZimSubtitleCue(Duration.zero, const Duration(seconds: 1), 'one'),
