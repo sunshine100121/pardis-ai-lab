@@ -18,7 +18,8 @@ import 'zim_subtitles.dart';
 /// R14: fully offline and read-only Kiwix-like article browsing.
 class ZimReaderArticle {
   const ZimReaderArticle(this.entry, this.html, this.images, this.links,
-      {this.videos = const [], this.referencedVideoCount = 0});
+      {this.videos = const [], this.referencedVideoCount = 0,
+      this.onlineVideoCount = 0});
   final ZimEntry entry;
   final String html;
   final Map<String, Uint8List> images;
@@ -26,6 +27,7 @@ class ZimReaderArticle {
   /// Only videos verified as actual MIME-matching members of this ZIM.
   final List<ZimVideoCandidate> videos;
   final int referencedVideoCount;
+  final int onlineVideoCount;
 }
 
 class ZimLibraryReader {
@@ -125,7 +127,8 @@ class ZimLibraryReader {
     }
     return ZimReaderArticle(resolved, markup, images, links,
       videos: List.unmodifiable(verified),
-      referencedVideoCount: candidates.length);
+      referencedVideoCount: candidates.length,
+      onlineVideoCount: ZimVideoSelection.onlineVideoReferenceCount(markup));
   }
 
   /// Copy the single user-selected verified movie into bounded temporary
