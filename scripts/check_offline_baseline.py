@@ -72,6 +72,15 @@ for path in compatibility_paths:
                   .every((x) => x)"""
         assert installed.count(format_old)==1, 'UNEXPECTED_SETTINGS_FORMAT_BASELINE'
         installed=installed.replace(format_old,format_new,1)
+    if path == 'lib/features/backup/local_backup_service.dart':
+        # R19: only the explicitly reviewed memory-policy preference is added
+        # to encrypted backup metadata; no other backup logic may drift.
+        old_key = b"    'chat_model_pins_v1',\n"
+        new_key = (b"    'chat_model_pins_v1',\n"
+                   b"    // Owner-selected personal-memory learning, retention and reply preferences.\n"
+                   b"    'pala_memory_preferences_v1',\n")
+        assert installed.count(old_key) == 1, 'R19_BACKUP_BASELINE_CHANGED'
+        installed = installed.replace(old_key, new_key, 1)
     if path == 'pubspec.lock':
         # Only five known video_player packages may be added. Preserve every
         # original locked package hash/version; never weaken model/data checks.
