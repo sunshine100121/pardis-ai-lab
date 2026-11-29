@@ -124,18 +124,26 @@ void main() {
         'retainedMedianUs=$fast legacyMedianUs=$slow '
         'retainedOpens=1 legacyOpens>1 evidenceEqual=true');
 
-    final noDelayRetained = await build(
-      retain: true, simulatedSafOpen: Duration.zero,
-    );
-    final noDelayLegacy = await build(
-      retain: false, simulatedSafOpen: Duration.zero,
-    );
-    expect(noDelayRetained.evidence, noDelayLegacy.evidence);
-    // No assertion about real speed without simulated I/O: CI scheduling
-    // noise dominates this tiny fixture.
+    final naturalRetainedUs = <int>[], naturalLegacyUs = <int>[];
+    for (var i = 0; i < 7; i++) {
+      final retainedFirst = i.isEven;
+      final a = await build(
+        retain: retainedFirst, simulatedSafOpen: Duration.zero,
+      );
+      final b = await build(
+        retain: !retainedFirst, simulatedSafOpen: Duration.zero,
+      );
+      final optimized = retainedFirst ? a : b;
+      final old = retainedFirst ? b : a;
+      expect(optimized.evidence, old.evidence);
+      naturalRetainedUs.add(optimized.micros);
+      naturalLegacyUs.add(old.micros);
+    }
+    // No assertion that natural CI speed improves: these tiny samples are
+    // dominated by scheduler/caches rather than real Android SAF.
     // ignore: avoid_print
-    print('R13 FAIR PAIR simulatedSafOpen=0 '
-        'retainedUs=${noDelayRetained.micros} '
-        'legacyUs=${noDelayLegacy.micros}');
+    print('R13 FAIR PAIR simulatedSafOpen=0 repeats=7 '
+        'retainedMedianUs=${median(naturalRetainedUs)} '
+        'legacyMedianUs=${median(naturalLegacyUs)}');
   });
 }
