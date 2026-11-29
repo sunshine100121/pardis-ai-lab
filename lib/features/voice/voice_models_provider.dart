@@ -7,6 +7,7 @@ import '../../data/storage/download_jobs.dart';
 import '../../data/storage/download_manager.dart';
 import '../../data/storage/model_storage.dart';
 import 'voice_models.dart';
+import 'vosk_official_download.dart';
 
 /// Install state of one voice pack.
 enum VoicePackStatus { missing, downloading, unpacking, ready }
@@ -38,6 +39,7 @@ class VoiceModelsState {
 /// download resumes when the app starts again.
 class VoiceModelsNotifier extends Notifier<VoiceModelsState> {
   DownloadManager? _downloader;
+  DownloadManager? _voskDownloader;
   final _active = <String>{};
   bool _alive = true;
   int _batchEpoch = 0;
@@ -53,12 +55,19 @@ class VoiceModelsNotifier extends Notifier<VoiceModelsState> {
   }
 
   DownloadManager get _dl => _downloader ??= DownloadManager();
+  DownloadManager get _voskDl => _voskDownloader ??= DownloadManager(
+    resolve: VoskOfficialDownload.resolve,
+    hashAndValidate: VoskOfficialDownload.validateAndHash,
+  );
+  DownloadManager _dlFor(VoicePack pack) =>
+      pack.id == VoiceModels.voskPersian.id ? _voskDl : _dl;
 
   @override
   VoiceModelsState build() {
     ref.onDispose(() {
       _alive = false;
       _downloader?.dispose();
+      _voskDownloader?.dispose();
     });
     unawaited(_refresh(resume: true));
     return const VoiceModelsState({});
@@ -120,7 +129,7 @@ class VoiceModelsNotifier extends Notifier<VoiceModelsState> {
           continue;
         }
         final key = '${pack.downloadKey}:${f.fileName}';
-        final sub = _dl.progressStream(key).listen((p) {
+        final sub = _dlFor(pack).progressStream(key).listen((p) {
           received = done + p.received;
           _set(
             pack,
@@ -131,7 +140,7 @@ class VoiceModelsNotifier extends Notifier<VoiceModelsState> {
           );
         });
         try {
-          await _dl.download(
+          await _dlFor(pack).download(
             modelId: key,
             url: f.url,
             fileName: f.fileName,
@@ -170,7 +179,7 @@ class VoiceModelsNotifier extends Notifier<VoiceModelsState> {
     _batchEpoch++;
     _packEpochs[pack.id] = (_packEpochs[pack.id] ?? 0) + 1;
     for (final f in pack.files) {
-      await _dl.pause('${pack.downloadKey}:${f.fileName}');
+      await _dlFor(pack).pause('${pack.downloadKey}:${f.fileName}');
     }
   }
 
