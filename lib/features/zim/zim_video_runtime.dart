@@ -14,6 +14,15 @@ abstract final class ZimVideoRuntime {
   static const segmentSeconds = 20;
   static const maxMovieSeconds = 60 * 60;
 
+  /// A confident local Persian transcript can bypass Qwen translation.
+  static bool isPersianTranscript(String text, String? language) {
+    final lang = (language ?? '').trim().toLowerCase();
+    if (lang.isNotEmpty && !lang.startsWith('fa')) return false;
+    final fa = RegExp(r'[\u0600-\u06FF]').allMatches(text).length;
+    final latin = RegExp(r'[A-Za-z]').allMatches(text).length;
+    return fa >= 2 && fa >= latin * 2;
+  }
+
   static Future<String?> translateToPersian(
     String source,
     LlamaEngine engine,
@@ -122,16 +131,16 @@ abstract final class ZimVideoRuntime {
     File video,
     SherpaVoice speech,
     LlamaEngine engine,
-    ModelFamily modelFamily,
-    InferenceSettings settings, {
+    ModelFamily? modelFamily,
+    InferenceSettings? settings, {
     bool Function()? cancelled,
     void Function(int done)? progress,
   }) async {
     if (!await SherpaVoice.canListen()) {
       throw StateError('بسته تشخیص گفتار آفلاین روی تبلت آماده نیست.');
     }
-    if (!engine.isLoaded || engine.isBusy) {
-      throw StateError('برای ترجمه، مدل Qwen محلی باید آماده باشد.');
+    if (cancelled?.call() == true) {
+      throw StateError('تبدیل گفتار متوقف شد.');
     }
     File? wav;
     try {
@@ -160,15 +169,17 @@ abstract final class ZimVideoRuntime {
           );
           if (original.isEmpty) continue;
           final alreadyPersian =
-              heard?.language.toLowerCase().startsWith('fa') == true &&
-              RegExp(r'[\u0600-\u06FF]').hasMatch(original);
+              isPersianTranscript(original, heard?.language);
+          if (!alreadyPersian &&
+              (modelFamily == null || settings == null ||
+                  !engine.isLoaded || engine.isBusy)) {
+            throw StateError('گفتار غیرفارسی شناسایی شد؛ برای ترجمه، '
+                'ابتدا Qwen آفلاین را آماده کنید.');
+          }
           final translated = alreadyPersian
               ? original
               : await translateToPersian(
-                  original,
-                  engine,
-                  modelFamily,
-                  settings,
+                  original, engine, modelFamily!, settings!,
                   cancelled: cancelled,
                 );
           if (translated == null || translated.trim().isEmpty) continue;
