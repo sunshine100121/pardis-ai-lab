@@ -411,6 +411,14 @@ class _ZimLibraryReaderPageState
           const Text('در این مقاله پیوند ویدئو دیده شد، اما فیلم داخلی '
               'قابل‌تأییدی در ZIM پیدا نشد؛ ممکن است فقط لینک آنلاین باشد.'),
         ],
+        if (page.onlineVideoCount > 0) ...[
+          const Divider(),
+          Text('فیلم اینترنتی: ${page.onlineVideoCount} پیوند',
+            style: Theme.of(context).textTheme.titleMedium),
+          const Text('این پیوندها به فایل ویدئویی داخل دانشنامه '
+              'اشاره نمی‌کنند؛ بدون اینترنت قابل پخش نیستند. '
+              'PALA هیچ دانلود خودکاری انجام نمی‌دهد.'),
+        ],
         if (page.links.isNotEmpty) ...[
           const Divider(),
           Text('پیوندهای داخل دانشنامه',
