@@ -84,7 +84,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('۱۰۰٪'), findsOneWidget);
+    expect(find.text('100٪'), findsOneWidget);
     expect(find.byKey(const ValueKey('zim-index-complete')), findsOneWidget);
     expect(find.textContaining('پیمایش تکمیل شده'), findsOneWidget);
     expect(find.textContaining('ردشده:'), findsOneWidget);
