@@ -314,6 +314,28 @@ class ZimArchive {
     return at.redirect == null ? at : null;
   }
 
+  /// R14: follow a local HTML href inside this archive only; never resolve
+  /// http(s), content:// or file:// links. The source article supplies the
+  /// namespace and relative path and redirects remain bounded.
+  Future<ZimEntry?> articleFromLocalLink(
+    ZimEntry source,
+    String href,
+  ) => _run(() async {
+    if (!source.isArticle || href.isEmpty || href.length > 2048 ||
+        href.startsWith('//')) return null;
+    final target = Uri.tryParse(href);
+    if (target == null || target.hasScheme || target.hasAuthority ||
+        target.path.isEmpty) return null;
+    final base = Uri(path: '/${source.namespace}/${source.url}');
+    final parts = base.resolveUri(target).pathSegments
+        .where((p) => p.isNotEmpty).toList();
+    if (parts.length < 2 ||
+        !const ['C', 'A'].contains(parts.first)) return null;
+    final entry = await _findPath(parts.first, parts.skip(1).join('/'));
+    final resolved = entry == null ? null : await _resolve(entry);
+    return resolved?.isArticle == true ? resolved : null;
+  });
+
   /// The bytes of a content entry.
   Future<Uint8List> content(ZimEntry e) => _run(() => _content(e));
   Future<Uint8List> _content(ZimEntry e) async {
