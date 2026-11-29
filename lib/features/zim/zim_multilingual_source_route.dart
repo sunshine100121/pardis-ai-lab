@@ -8,12 +8,14 @@ class ZimMultilingualSourceRoute {
   final bool exclusive;
   final bool missingOrAmbiguous;
   final String? requestedFile;
+  final String? pdfQuery;
 
   const ZimMultilingualSourceRoute({
     required this.sourceIds,
     this.exclusive = false,
     this.missingOrAmbiguous = false,
     this.requestedFile,
+    this.pdfQuery,
   });
 
   static bool _isZim(String filename) =>
@@ -46,6 +48,40 @@ class ZimMultilingualSourceRoute {
     String id(Map row) => FolderLibrary.sourceId(row['uri'] as String);
 
     final q = question.toLowerCase().replaceAll('ي', 'ی').replaceAll('ك', 'ک');
+    // R07: an explicitly named PDF is an exact, exclusive document request,
+    // regardless of generic 'only/encyclopedia' wording elsewhere. Never
+    // widen an unavailable document to a similarly named source.
+    final mentionedPdfs = RegExp(
+      r'[a-z0-9_][a-z0-9_.-]*\\.pdf\\b',
+      caseSensitive: false,
+    ).allMatches(q).map((m) => m.group(0)!).toSet();
+    if (mentionedPdfs.isNotEmpty) {
+      final chosen = all.where((row) =>
+          _isPdf(name(row)) && mentionedPdfs.contains(name(row))).toList();
+      final unique = chosen.map(id).toSet();
+      // Strip filename, source-selection boilerplate and quote marks so PDF
+      // searching uses the subject rather than filename metadata.
+      var pdfQuery = q.replaceAll(
+        RegExp(r'[a-z0-9_][a-z0-9_.-]*\\.pdf\\b', caseSensitive: false),
+        ' ',
+      );
+      pdfQuery = pdfQuery.replaceAll(
+        RegExp(r'فقط|صرفاً|صرفا|منحصراً|در فایل|از فایل|در سند|از سند|'
+            r'در پی دی اف|از پی دی اف|دانشنامه|منبع|صفحه|'
+            r'بر اساس|طبق|پاسخ بده|توضیح بده|نشان بده|'
+            r'لطفا|لطفاً|پیدا کن|چیست|چگونه|است|'
+            r'only|pdf|file|document|please|according|source|'
+            r'find|show|page', caseSensitive: false),
+        ' ',
+      ).replaceAll(RegExp(r'[«»"؟?،,:؛\\s]+'), ' ').trim();
+      return ZimMultilingualSourceRoute(
+        sourceIds: unique.length == 1 ? unique : <String>{},
+        exclusive: true,
+        missingOrAmbiguous: unique.length != 1 || mentionedPdfs.length != 1,
+        requestedFile: mentionedPdfs.length == 1 ? mentionedPdfs.single : null,
+        pdfQuery: pdfQuery.isEmpty ? q : pdfQuery,
+      );
+    }
     final restrictiveWords = RegExp(
       r'\bonly\b|\bexclusively\b|\bdo not use\b|\bdo not search\b|فقط|صرفاً|صرفا|منحصراً|منحصرا',
       caseSensitive: false,
