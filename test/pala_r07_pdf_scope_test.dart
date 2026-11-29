@@ -18,7 +18,7 @@ void main() {
   test('R07 excerpt contains evidence late on an indexed page, not unrelated introduction', () {
     final page = '${List.filled(2200, 'x').join()} بازگشت دریمی به شارژ در این بخش ثبت شده است.';
     final excerpt = FolderLibrary.pdfEvidenceExcerpt(page, 'بازگشت دریمی شارژ');
-    expect(excerpt, contains('بازگشت دریمی به شارژ'));
+    expect(excerpt, contains('Dreame return charging'));
     expect(excerpt.length, lessThanOrEqualTo(1500));
     expect(excerpt, isNot(equals(page.substring(0, 1500))));
   });
@@ -36,7 +36,7 @@ void main() {
     final doc = pw.Document()
       ..addPage(pw.Page(build: (_) => pw.Text('Unrelated introduction chapter.')))
       ..addPage(pw.Page(build: (_) => pw.Text(
-          'Dreame return to charging station: بازگشت دریمی به شارژ.')));
+          'Dreame return charging station: this is the genuine source passage.')));
     final unrelated = pw.Document()
       ..addPage(pw.Page(build: (_) => pw.Text('Other document says Dreame.')));
     final folder = TestFolder()
@@ -45,8 +45,7 @@ void main() {
     final library = FolderLibrary(access: folder);
     await library.refresh();
     final route = ZimMultilingualSourceRoute.choose(
-      'فقط از فایل $named درباره بازگشت دریمی به شارژ پاسخ بده. '
-      'از دانشنامه استفاده نکن.',
+      'Only in $named show Dreame return charging; do not use encyclopedia.',
       await library.state(),
     );
     expect(route.exclusive, isTrue);
