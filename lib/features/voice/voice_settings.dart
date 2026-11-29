@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_design.dart';
+import '../../data/storage/model_storage.dart';
 import '../settings/presentation/widgets/settings_widgets.dart';
 import '../../core/l10n/l10n.dart';
 import '../settings/presentation/providers/settings_provider.dart';
@@ -23,6 +24,16 @@ import 'voice_engine_selection.dart';
 import 'vosk_local_models.dart';
 import 'persian_sherpa_models.dart';
 import '../../core/platform/form_factor.dart';
+
+/// An existing official ZIP may be activated without re-downloading or
+/// deleting it. Only file presence is shown; digest is checked at install.
+final _existingOfficialVoskZip = FutureProvider<bool>((ref) async {
+  try {
+    return ModelStorage.exists(VoiceModels.voskPersian.files.single.fileName);
+  } catch (_) {
+    return false;
+  }
+});
 
 final _userVoskModelsProvider = FutureProvider<List<VoskLocalModel>>(
   (ref) => VoskLocalModels.installed(),
@@ -395,6 +406,8 @@ class _VoskDownloadRow extends ConsumerWidget {
     const pack = VoiceModels.voskPersian;
     final state = ref.watch(voiceModelsProvider).of(pack);
     final notifier = ref.read(voiceModelsProvider.notifier);
+    final alreadyDownloaded =
+        ref.watch(_existingOfficialVoskZip).asData?.value == true;
     final percent = (state.received * 100 / pack.sizeBytes)
         .clamp(0, 100)
         .round();
@@ -425,12 +438,18 @@ class _VoskDownloadRow extends ConsumerWidget {
       ),
       VoicePackStatus.missing => FilledButton.tonalIcon(
         key: const Key('vosk-download'),
-        onPressed: () => notifier.download(pack),
-        icon: const Icon(Icons.download_outlined),
+        onPressed: () async {
+          await notifier.download(pack);
+          ref.invalidate(_existingOfficialVoskZip);
+        },
+        icon: Icon(alreadyDownloaded
+            ? Icons.check_circle_outline : Icons.download_outlined),
         label: Text(
-          state.received > 0
-              ? 'ادامه دریافت · $percent%'
-              : 'دریافت مدل Vosk · 51 MB',
+          alreadyDownloaded
+              ? 'فعال‌سازی فایل Vosk موجود'
+              : state.received > 0
+                  ? 'ادامه دریافت · $percent%'
+                  : 'دریافت مدل Vosk · 51 MB',
         ),
       ),
     };
