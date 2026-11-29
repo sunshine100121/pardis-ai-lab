@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/design/app_design.dart';
 import 'vosk_official_download.dart';
@@ -42,6 +43,14 @@ final _userVoskModelsProvider = FutureProvider<List<VoskLocalModel>>(
 final _userSttChoiceProvider = FutureProvider<String?>(
   (ref) => VoiceChoiceStorage.current(VoiceSelectionKind.stt),
 );
+/// Read-only status of the owner's chosen system voice. Never switch TTS
+/// while drawing the settings hub.
+final _activeAndroidTtsProvider = FutureProvider<(String?, String?)>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  return (prefs.getString('pala_voice_android_tts_engine_v1'),
+          prefs.getString('pala_voice_android_tts_voice_v1'));
+});
+
 final _userTtsChoiceProvider = FutureProvider<String?>(
   (ref) => VoiceChoiceStorage.current(VoiceSelectionKind.tts),
 );
@@ -97,6 +106,11 @@ class _NaturalVoiceSettingsState extends ConsumerState<NaturalVoiceSettings> {
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider);
     final persian = voiceLanguage(s.localeCode) == 'fa';
+    final ttsSaved = ref.watch(_activeAndroidTtsProvider).asData?.value;
+    final ttsName = ttsSaved?.$1 == null ? 'موتور پیش‌فرض' :
+        VoiceEngineCatalog.androidEngineName(ttsSaved!.$1!);
+    final voiceName = ttsSaved?.$2;
+    final ttsStatus = voiceName == null ? ttsName : '$ttsName · $voiceName';
     final chosen = ref.watch(_userSttChoiceProvider).asData?.value;
     final vosk = ref.watch(voiceModelsProvider)
         .of(VoiceModels.voskPersian).status == VoicePackStatus.ready;
@@ -149,7 +163,7 @@ class _NaturalVoiceSettingsState extends ConsumerState<NaturalVoiceSettings> {
                 '$sttLabel · ${sttReady ? "آماده" : "نیازمند بررسی"}',
                 _VoiceSubview.stt),
             _entry('r20-open-tts', Icons.record_voice_over_outlined,
-                'صدای پاسخ', 'موتور و صدای فارسی فعلی حفظ می‌شوند',
+                'صدای پاسخ', ttsStatus,
                 _VoiceSubview.tts),
             _entry('r20-open-conversation', Icons.forum_outlined,
                 'مکالمه صوتی', 'یک لمس، پایان خودکار گفتار و پاسخ صوتی',
@@ -177,7 +191,9 @@ class _NaturalVoiceSettingsState extends ConsumerState<NaturalVoiceSettings> {
             if (persian) const _PersianTtsEngines()
             else ...[
               const _ReadingVoiceTile(),
-              const _VoicePicker(),
+              if (s.naturalVoice && naturalVoiceSpeaks(voiceLanguage(s.localeCode)) &&
+                  ref.watch(voiceModelsProvider).canSpeakWith(s.readingVoice))
+                const _VoicePicker(),
             ],
             const _ReadingSpeedTile(),
           ],
@@ -1065,6 +1081,7 @@ class _PersianTtsEnginesState extends ConsumerState<_PersianTtsEngines> {
                         if (ok) {
                           _selected = engine;
                           _selectedVoice = null;
+                          ref.invalidate(_activeAndroidTtsProvider);
                           _voices = _loadVoices();
                         }
                       });
@@ -1121,7 +1138,10 @@ class _PersianTtsEnginesState extends ConsumerState<_PersianTtsEngines> {
                           if (!mounted) return;
                           setState(() {
                             _busy = false;
-                            if (ok) _selectedVoice = name;
+                            if (ok) {
+                              _selectedVoice = name;
+                              ref.invalidate(_activeAndroidTtsProvider);
+                            }
                           });
                           if (!ok) {
                             ScaffoldMessenger.of(context).showSnackBar(
