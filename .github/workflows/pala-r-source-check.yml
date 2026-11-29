@@ -116,7 +116,9 @@ jobs:
             test/zim_indexed_project_search_test.dart \
             test/local_chat_routing_test.dart \
             test/live_time_answer_test.dart \
-            test/ha_sensor_language_test.dart
+            test/ha_sensor_language_test.dart \
+            test/index_first_policy_test.dart \
+            test/index_first_order_test.dart
       - name: R02 and R03 chat integration (no APK, preserved)
         run: |
           flutter test --concurrency=1 test/chat_test.dart --plain-name 'R02'
