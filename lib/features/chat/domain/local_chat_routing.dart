@@ -83,7 +83,7 @@ class LocalChatRouting {
     unicode: true,
   );
   static final _selfIntro = RegExp(
-    r'(?:خودت|خودتو|پالا|تو).{0,70}معرفی\s*(?:کن|بکن)|'
+    r'(?:خودت|خودتو).{0,70}معرفی\s*(?:کن|بکن)|'
     r'(?:تو|پالا)\s+کی\s+هستی|'
     r'who are you|introduce yourself',
     caseSensitive: false,
