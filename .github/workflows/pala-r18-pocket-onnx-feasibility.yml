@@ -1,0 +1,40 @@
+name: PALA R18 Pocket Farsi ONNX feasibility (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - tool/pala_r18_pocket_preflight.py
+      - test/pala_r18_pocket_preflight_test.py
+      - .github/workflows/pala-r18-pocket-onnx-feasibility.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Protected PALA baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Pocket Farsi V2 local-only readiness logic
+        run: python3 -m unittest discover -s test -p 'pala_r18_pocket_preflight_test.py' -v
+      - name: Fail closed without real Android/PSH assets
+        run: |
+          mkdir -p /tmp/pala-r18-empty-model
+          set +e
+          python3 tool/pala_r18_pocket_preflight.py --model-dir /tmp/pala-r18-empty-model > /tmp/pala-r18-check.json
+          code=$?
+          set -e
+          test "$code" -eq 2
+          python3 - <<'PY'
+          import json
+          with open('/tmp/pala-r18-check.json', encoding='utf-8') as f:
+              report = json.load(f)
+          assert report['status'] == 'BLOCKED'
+          assert report['model_files_present'] == 0
+          assert 'ANDROID_LIBONNXRUNTIME_SO_NOT_PROVEN' in report['blockers']
+          assert 'ACTUAL_TABLET_PCM_RTF_RAM_NOT_PROVEN' in report['blockers']
+          print('R18_POCKET_ANDROID=BLOCKED; GYRO_UNCHANGED=YES; APK_BUILT=NO')
+          PY
