@@ -8,6 +8,7 @@ on:
       - lib/features/zim/zim_index_service.dart
       - lib/features/zim/zim_index_step.dart
       - test/pala_r13_index_speed_quality_test.dart
+      - test/pala_r13_fair_build_benchmark_test.dart
   workflow_dispatch:
 
 permissions:
@@ -30,13 +31,13 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Format in disposable runner
         run: |
-          dart format lib/features/zim/zim_index_service.dart lib/features/zim/zim_index_step.dart test/pala_r13_index_speed_quality_test.dart
+          dart format lib/features/zim/zim_index_service.dart lib/features/zim/zim_index_step.dart test/pala_r13_index_speed_quality_test.dart test/pala_r13_fair_build_benchmark_test.dart
       - name: Analyze touched code and benchmark
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_index_service.dart lib/features/zim/zim_index_step.dart test/pala_r13_index_speed_quality_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_index_service.dart lib/features/zim/zim_index_step.dart test/pala_r13_index_speed_quality_test.dart test/pala_r13_fair_build_benchmark_test.dart
       - name: R13 same-question index and no-index fixture, R11/R12 regressions
         run: |
-          flutter test --concurrency=1 test/pala_r13_index_speed_quality_test.dart test/zim_index_step_test.dart test/zim_index_service_test.dart test/zim_content_index_test.dart test/index_first_policy_test.dart test/zim_index_job_coordinator_test.dart
+          flutter test --concurrency=1 test/pala_r13_fair_build_benchmark_test.dart test/pala_r13_index_speed_quality_test.dart test/zim_index_step_test.dart test/zim_index_service_test.dart test/zim_content_index_test.dart test/index_first_policy_test.dart test/zim_index_job_coordinator_test.dart
       - name: Source-only guard
         run: |
           git diff --exit-code -- pubspec.yaml pubspec.lock
