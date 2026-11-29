@@ -277,6 +277,18 @@ void main() {
     return container;
   }
 
+  Future<void> openVoicePage(WidgetTester tester, String destination) async {
+    final key = switch (destination) {
+      'advanced' => 'r20-open-advanced',
+      'stt' => 'r20-open-stt',
+      'tts' => 'r20-open-tts',
+      'conversation' => 'r20-open-conversation',
+      _ => throw ArgumentError('Unsupported subview'),
+    };
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Persian voice settings remain scrollable with installed packs', (
     tester,
   ) async {
@@ -286,6 +298,7 @@ void main() {
       settings: const InferenceSettings(localeCode: 'fa', naturalVoice: true),
     );
     tester.view.physicalSize = const Size(360, 640);
+    await openVoicePage(tester, 'advanced');
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('voice-remove')));
     await tester.pumpAndSettle();
@@ -313,6 +326,7 @@ void main() {
         listeningModel: 'android-local',
       ),
     );
+    await openVoicePage(tester, 'stt');
     await tester.pump();
     expect(calls, isNot(contains('listen')));
     await tester.ensureVisible(find.byKey(const Key('persian-stt-try')));
@@ -354,7 +368,8 @@ void main() {
           listeningModel: 'android-local',
         ),
       );
-      await tester.pump();
+      await openVoicePage(tester, 'stt');
+    await tester.pump();
       expect(
         tester
             .widget<TextButton>(find.byKey(const Key('persian-stt-try')))
@@ -405,6 +420,7 @@ void main() {
         listeningModel: 'android-local',
       ),
     );
+    await openVoicePage(tester, 'advanced');
     await tester.pump();
     expect(calls, isNot(contains('downloadAndroidFa')));
     await tester.ensureVisible(find.byKey(const Key('android-stt-download')));
@@ -427,6 +443,7 @@ void main() {
         listeningModel: 'vosk-fa',
       ),
     );
+    await openVoicePage(tester, 'stt');
     await tester.pump();
     expect(
       tester
@@ -444,6 +461,7 @@ void main() {
       ready: {VoiceModels.listening.id, VoiceModels.speaking.id},
       settings: const InferenceSettings(localeCode: 'en'),
     );
+    await openVoicePage(tester, 'advanced');
     expect(find.byKey(const Key('listening-model')), findsOneWidget);
     expect(find.byKey(const Key('parakeet-add')), findsOneWidget);
     expect(find.textContaining('640 MB'), findsOneWidget);
@@ -471,6 +489,7 @@ void main() {
     );
     expect(find.byKey(const Key('parakeet-remove')), findsOneWidget);
     await tester.tap(find.byKey(const Key('listening-parakeet')));
+    await openVoicePage(tester, 'advanced');
     await tester.pump();
     expect(
       container.read(settingsProvider).listeningModel,
@@ -497,7 +516,8 @@ void main() {
       expect(find.byKey(const Key('reading-kokoro')), findsNothing);
       await tester.ensureVisible(find.byKey(const Key('voice-add')));
       await tester.tap(find.byKey(const Key('voice-add')));
-      await tester.pump();
+      await openVoicePage(tester, 'advanced');
+    await tester.pump();
       final packs = container.read(voiceModelsProvider.notifier) as _Packs;
       expect(packs.downloaded, [VoiceModels.listening]);
       expect(container.read(voiceModelsProvider).canSpeak, isTrue);
@@ -525,7 +545,8 @@ void main() {
       );
       await tester.ensureVisible(find.byKey(const Key('persian-stt-android')));
       await tester.tap(find.byKey(const Key('persian-stt-android')));
-      await tester.pump();
+      await openVoicePage(tester, 'stt');
+    await tester.pump();
       expect(container.read(settingsProvider).listeningModel, 'android-local');
       expect(container.read(settingsProvider).readingVoice, 'supertonic-2');
       final reloaded = InferenceSettings.fromJson(
@@ -562,10 +583,14 @@ void main() {
       isNull,
     );
     await tester.tap(find.byKey(const Key('vosk-download')));
+    await openVoicePage(tester, 'advanced');
     await tester.pump();
     final notifier = container.read(voiceModelsProvider.notifier) as _Packs;
     expect(notifier.downloaded, [VoiceModels.voskPersian]);
     await tester.pump();
+    await tester.tap(find.byKey(const Key('r20-voice-back')));
+    await tester.pumpAndSettle();
+    await openVoicePage(tester, 'stt');
     expect(
       tester
           .widget<ChoiceChip>(find.byKey(const Key('persian-stt-vosk')))
@@ -598,7 +623,8 @@ void main() {
         isTrue,
       );
       await tester.tap(find.byKey(const Key('reading-supertonic-2')));
-      await tester.pump();
+      await openVoicePage(tester, 'tts');
+    await tester.pump();
       expect(container.read(settingsProvider).readingVoice, 'supertonic-2');
       expect(find.textContaining('Supertonic 2'), findsWidgets);
       expect(find.byKey(const Key('voice-add')), findsOneWidget);
