@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/pala-r07-pdf-page-viewer.yml
       - lib/features/knowledge/folder_library.dart
+      - lib/features/knowledge/approved_pdf_citation.dart
       - lib/features/knowledge/pdf_cited_page.dart
       - lib/features/chat/presentation/widgets/chat_bubble.dart
       - test/pala_r07_pdf_scope_test.dart
@@ -32,10 +33,10 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Format only touched Dart on runner
         run: |
-          dart format lib/features/knowledge/folder_library.dart lib/features/knowledge/pdf_cited_page.dart lib/features/chat/presentation/widgets/chat_bubble.dart test/pala_r07_pdf_scope_test.dart
+          dart format lib/features/knowledge/approved_pdf_citation.dart lib/features/knowledge/pdf_cited_page.dart lib/features/chat/presentation/widgets/chat_bubble.dart test/pala_r07_pdf_scope_test.dart
       - name: Analyze new viewer and source guard
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/knowledge/folder_library.dart lib/features/knowledge/pdf_cited_page.dart lib/features/chat/presentation/widgets/chat_bubble.dart test/pala_r07_pdf_scope_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/knowledge/approved_pdf_citation.dart lib/features/knowledge/pdf_cited_page.dart lib/features/chat/presentation/widgets/chat_bubble.dart test/pala_r07_pdf_scope_test.dart
       - name: Prepare native PDFium for actual PDF fixture
         run: |
           dart run scripts/prepare_pdfium_assets.dart
