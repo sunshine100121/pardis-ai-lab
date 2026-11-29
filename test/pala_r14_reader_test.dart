@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ondevice_llm/features/knowledge/folder_library.dart';
 import 'package:ondevice_llm/features/zim/zim_library_reader.dart';
 import 'package:ondevice_llm/features/zim/zim_library_reader_page.dart';
+import 'package:ondevice_llm/features/zim/zim_bookshelf_page.dart';
 
 import 'offline_zim_reliability_test.dart' show FixtureFolder;
 import 'support/persian_zim_fixture.dart';
@@ -61,6 +62,26 @@ void main() {
         bookmarks: ['بهرام (سیاره)'], last: 'بهرام (سیاره)');
     expect((await ZimReaderProgress.read(uri, id)).bookmarks,
         isNot(contains('بهبهان')));
+  });
+
+  testWidgets('R14 bookshelf lists enabled verified ZIMs and opens reader', (tester) async {
+    final access = FixtureFolder({
+      'garden.zim': persianZim(englishGarden: true),
+      'disabled.zim': persianZim(),
+    });
+    final library = FolderLibrary(access: access);
+    await library.refresh();
+    await library.setEnabled('disabled.zim', false);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [folderLibraryProvider.overrideWithValue(library)],
+      child: const MaterialApp(home: ZimBookshelfPage()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('garden.zim'), findsOneWidget);
+    expect(find.text('disabled.zim'), findsNothing);
+    await tester.tap(find.text('garden.zim'));
+    await tester.pumpAndSettle();
+    expect(find.text('جست‌وجوی عنوان مقاله'), findsOneWidget);
   });
 
   testWidgets('R14 user can read, follow local link, go back, bookmark, resume without Qwen', (tester) async {
