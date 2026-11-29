@@ -6,10 +6,12 @@ on:
     paths:
       - .github/workflows/pala-r14-offline-reader.yml
       - lib/features/zim/zim_archive.dart
+      - lib/features/zim/zim_video_page.dart
       - lib/features/zim/zim_library_reader.dart
       - lib/features/zim/zim_library_reader_page.dart
       - lib/features/zim/zim_bookshelf_page.dart
       - lib/features/settings/presentation/screens/folder_knowledge_page.dart
+      - test/pala_r14_video_reader_test.dart
       - test/pala_r14_reader_test.dart
       - test/support/persian_zim_fixture.dart
   workflow_dispatch:
@@ -34,13 +36,13 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Format touched code only in ephemeral runner
         run: |
-          dart format lib/features/zim/zim_archive.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/zim/zim_bookshelf_page.dart lib/features/settings/presentation/screens/folder_knowledge_page.dart test/pala_r14_reader_test.dart test/support/persian_zim_fixture.dart
+          dart format lib/features/zim/zim_video_page.dart lib/features/zim/zim_archive.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/zim/zim_bookshelf_page.dart lib/features/settings/presentation/screens/folder_knowledge_page.dart test/pala_r14_reader_test.dart test/pala_r14_video_reader_test.dart test/support/persian_zim_fixture.dart
       - name: Analyze reader and UI
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_archive.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/zim/zim_bookshelf_page.dart lib/features/settings/presentation/screens/folder_knowledge_page.dart test/pala_r14_reader_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_video_page.dart lib/features/zim/zim_archive.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/zim/zim_bookshelf_page.dart lib/features/settings/presentation/screens/folder_knowledge_page.dart test/pala_r14_reader_test.dart test/pala_r14_video_reader_test.dart
       - name: Test archive browser, safe links, bookmarks and navigation
         run: |
-          flutter test --concurrency=1 test/pala_r14_reader_test.dart test/zim_content_index_test.dart test/offline_zim_reliability_test.dart
+          flutter test --concurrency=1 test/pala_r14_reader_test.dart test/pala_r14_video_reader_test.dart test/zim_video_subtitles_test.dart test/zim_content_index_test.dart test/offline_zim_reliability_test.dart
       - name: Verify source-only, unchanged dependencies
         run: |
           git diff --exit-code -- pubspec.yaml pubspec.lock
