@@ -100,6 +100,36 @@ void main() {
     },
   );
 
+
+  test('R03: می‌توان is a verb, never a Home Assistant power reading', () {
+    for (final question in [
+      'آیا می‌توان شمعدانی را زمستان بیرون گذاشت و تفاوت Geranium و Pelargonium چیست؟',
+      'می‌توان قدرت رشد گیاه را بیشتر کرد؟',
+      'آیا می‌توان گلدان رزماری را در سرما نگه داشت؟',
+      'می‌توان دمای باغ را با پارچه کنترل کرد؟',
+      'در مقاله شمعدانی دمای زمستان چیست؟',
+      'توان برق چیست؟',
+      'مفهوم توان الکتریکی چیست؟',
+      'در دانشنامه درباره توان باتری توضیح بده.',
+    ]) {
+      expect(HaSensorLanguage.isLiveQuestion(question), isFalse,
+          reason: question);
+    }
+  });
+
+  test('R03: explicitly current, allow-listed sensor requests remain live', () {
+    for (final question in [
+      'دمای باغ چقدره؟',
+      'الان دمای باغ چند درجه است؟',
+      'مقدار توان مصرف برق باغ الان چنده؟',
+      'رطوبت خاک رزماری چطوره؟',
+      'آلودگی باغ الان چقدره؟',
+    ]) {
+      expect(HaSensorLanguage.isLiveQuestion(question), isTrue,
+          reason: question);
+    }
+  });
+
   test('large allow-list scales without reading or inventing extra IDs', () {
     final many = <String, dynamic>{
       for (var n = 0; n < 180; n++)
