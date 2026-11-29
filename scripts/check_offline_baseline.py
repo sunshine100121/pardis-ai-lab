@@ -78,7 +78,12 @@ for path in compatibility_paths:
         old_key = b"    'chat_model_pins_v1',\n"
         new_key = (b"    'chat_model_pins_v1',\n"
                    b"    // Owner-selected personal-memory learning, retention and reply preferences.\n"
-                   b"    'pala_memory_preferences_v1',\n")
+                   b"    'pala_memory_preferences_v1',\n"
+                   b"    // Preserve the owner's explicit STT/TTS and Android Persian voice selections.\n"
+                   b"    'pala_voice_stt_model_choice_v1',\n"
+                   b"    'pala_voice_tts_model_choice_v1',\n"
+                   b"    'pala_voice_android_tts_engine_v1',\n"
+                   b"    'pala_voice_android_tts_voice_v1',\n")
         assert installed.count(old_key) == 1, 'R19_BACKUP_BASELINE_CHANGED'
         installed = installed.replace(old_key, new_key, 1)
     if path == 'pubspec.lock':
