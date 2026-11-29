@@ -37,6 +37,18 @@ class _RunDetailsSheet extends StatelessWidget {
         v is double ? v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2) : '$v';
     final measured = <(String, String)>[
       ...runTimingRows(t, m),
+      // R01: optional diagnostics only, in the existing run-details sheet.
+      // Counts are counts, while per-file reported time overlaps the wall
+      // source scan and must not be summed with it.
+      if (m['latency'] is Map)
+        for (final entry in (m['latency'] as Map).entries)
+          if (entry.key is String && entry.value is num)
+            (
+              _latencyLabel(entry.key as String),
+              entry.key.toString().endsWith('Count')
+                  ? '${entry.value}'
+                  : '${entry.value} ms',
+            ),
       if (m['backend'] != null)
         (
           'backend',
@@ -280,3 +292,24 @@ String _short(Object? v) {
   final s = v?.toString() ?? '';
   return s.length > 40 ? '${s.substring(0, 37)}…' : s;
 }
+
+String _latencyLabel(String key) => const {
+  'prepareMs': 'آماده‌سازی درخواست',
+  'modelLoadMs': 'آماده‌سازی Qwen',
+  'routingMs': 'انتخاب مسیر',
+  'webLookupMs': 'بررسی منابع بیرونی',
+  'promptAssemblyMs': 'ساخت ورودی مدل',
+  'sourceRoutingMs': 'محدودسازی منابع',
+  'directSourceSearchMs': 'جست‌وجوی مستقیم فایل‌ها',
+  'indexedSearchMs': 'جست‌وجوی نمایه',
+  'translationMs': 'ترجمه عبارت جست‌وجو',
+  'startAnswerMs': 'آماده‌سازی پاسخ',
+  'generationAndToolsMs': 'تولید و ابزارها',
+  'generationMs': 'تولید مدل (همه دورها)',
+  'zimLookupReportedMs': 'جمع زمان بررسی ZIM',
+  'pdfReadReportedMs': 'جمع زمان بررسی PDF',
+  'zimLookupCount': 'تعداد بررسی ZIM',
+  'pdfReadCount': 'تعداد بررسی PDF',
+  'firstModelDeltaMs': 'اولین خروجی مدل از شروع',
+  'untilReportMs': 'زمان تا ثبت گزارش',
+}[key] ?? key;
