@@ -35,3 +35,11 @@
 
 ## وضعیت فعلی
 `R19_CI=IN_PROGRESS`، `R19_APK=NOT_YET_VERIFIED`، `R19_DEVICE_DATA_PRESERVATION=NOT_VERIFIED`، `R19_TABLET_ACCEPTANCE=NOT_VERIFIED`.
+
+## گزارش توقف گیت جامع — ۳۰ نوامبر ۲۰۲۶، پس از بازبینی screenshot و Log واقعی
+- اجرای `46312825160` با `FAILURE` تمام شد: **۲۳۹۷ PASS، ۴۱ FAIL، ۱۵ SKIPPED**؛ شکست‌ها در ۱۹ فایل آزمون پراکنده‌اند. `flutter analyze`، کار تولید کد و `PDFium` و بررسی اولیه هویت موفق بودند، ولی `flutter test --concurrency=1 test` شکست خورد. مراحل امضا، Build، Artifact و نصب اجرا نشده‌اند؛ `R19_APK_BUILT=NO`.
+- شکست‌های مهم شامل ابزار و چت/خبر و Remote (`tool_loop_test` ۶، `news_pipeline_test` ۴، `helper_chat_test` ۶، `remote_brain_test` ۵)، حافظه و پروژه، برخی UIها، یک timeout، یک تفاوت پیش‌فرض زبان (`settings_test`: `localeCode ''` در برابر `fa`)، آزمون English literals و سه شکست میکروفون/SharedPreferences است. تا ریشه‌یابی مجزا، منشأ همه را نباید R20 یا مشکل Runner نامید.
+- **نقص واقعی حفظ داده:** `test/data_safety_test.dart` نشان داد `pala_memory_preferences_v1` در فهرست backup نیست. تصمیم: ذخیره ترجیحات یادگیری/ماندگاری/لحن در نسخه پشتیبان رمزگذاری‌شده؛ **حقایق حافظه در دیتابیس اصلی باقی هستند**. Commit کد `9b9da927` و آزمون Restore `649aef25`. بخش `scripts/check_offline_baseline.py` فقط همان افزودن متنی را با مقایسه دقیق مجاز می‌شمارد، نه تغییر عمومی الگوریتم Backup؛ Commit `d77fd125`.
+- **نقص محیط آزمون STT:** سه آزمایش `offline_dictation_test.dart` با `MissingPluginException getAll shared_preferences` شکست خوردند. شبیه‌ساز SharedPreferences در setUp آزمون افزوده شد؛ Commit `be2ece60`. موفقیت آزمایش مجدد هنوز جداگانه بررسی شود.
+- یک اجرای محدود بدون APK برای حفاظت داده و تشخیص گفتار با CI `46314492420` آغاز شد: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46314492420 . نتیجه هنگام ثبت این متن `PENDING` است؛ این اجرای محدود جایگزین ۴۱ شکست گیت جامع نیست.
+- **قانون توقف:** نه `Re-run jobs` گیت جامع، نه عبور از شکست‌ها، نه ساخت APK بدون حل علل واقعی و آزمون مناسب. هدف پس از دسته‌بندی شکست‌های مشترک، فقط یک اجرای جامع نهایی و در صورت PASS ساخت یک APK با امضای مالک است. در این فاصله نسخه فعلی `0.3.4+7` روی تبلت دست‌نخورده است؛ صحت بکاپ/بازگشت دستگاه هنوز `NOT_VERIFIED`.
