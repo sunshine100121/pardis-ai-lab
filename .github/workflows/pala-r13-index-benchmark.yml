@@ -8,6 +8,7 @@ on:
       - lib/features/zim/zim_index_job_coordinator.dart
       - lib/features/zim/zim_index_service.dart
       - lib/features/zim/zim_index_step.dart
+      - test/zim_index_job_coordinator_test.dart
       - test/pala_r13_index_speed_quality_test.dart
       - test/pala_r13_fair_build_benchmark_test.dart
   workflow_dispatch:
