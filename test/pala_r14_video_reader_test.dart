@@ -82,7 +82,7 @@ void main() {
   testWidgets('R14 professional reader exposes verified offline movies and reading controls',
       (tester) async {
     final access = FixtureFolder({
-      'movie.zim': persianZim(embeddedMovie: true),
+      'movie.zim': persianZim(embeddedMovie: true, richSections: true),
     });
     final library = FolderLibrary(access: access);
     await library.refresh();
@@ -105,6 +105,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('نوشته بزرگ'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reader-contents')), findsOneWidget);
+    await tester.tap(find.byTooltip('جست‌وجو در مقاله'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byKey(const ValueKey('reader-find-in-article')), 'آب');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('بخش دارای این عبارت'), findsOneWidget);
     // Deliberately do not launch native Android player with a synthetic
     // MP4 header: that is not evidence that video decoding works.
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
