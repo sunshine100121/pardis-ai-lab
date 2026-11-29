@@ -157,6 +157,26 @@ void main() {
     expect(citations.single.pageText, contains('walnut'));
   });
 
+  test('R06 Persian flower, fig and Mars queries translate without waking Qwen', () {
+    expect(
+      ZimQueryTranslation.fastSpecialistTerms('چگونه از شمعدانی در زمستان محافظت کنیم؟'),
+      contains('geranium'),
+    );
+    expect(
+      ZimQueryTranslation.fastSpecialistTerms('محافظت از شمعدانی در زمستان'),
+      contains('winter'),
+    );
+    expect(
+      ZimQueryTranslation.fastSpecialistTerms('درخت انجیر در یخبندان'),
+      contains('fig'),
+    );
+    expect(
+      ZimQueryTranslation.fastSpecialistTerms('مریخ چیست؟'),
+      'mars',
+    );
+    expect(ZimQueryTranslation.fastSpecialistTerms('سلام پالا'), isNull);
+  });
+
   test('citation preserves a match late in a long article', () {
     final db = sqlite3.openInMemory();
     addTearDown(db.close);
