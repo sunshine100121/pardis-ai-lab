@@ -1,0 +1,36 @@
+name: PALA R05 exact ZIM article retrieval (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r05-zim-exact.yml
+      - lib/features/zim/zim_content_index.dart
+      - test/zim_content_index_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  r05-zim-exact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Check offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Check formatting without modifying repository
+        run: dart format --output=none --set-exit-if-changed lib/features/zim/zim_content_index.dart test/zim_content_index_test.dart
+      - name: Analyze edited files
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_content_index.dart test/zim_content_index_test.dart
+      - name: Test R05 exact articles and existing index safeguards
+        run: flutter test --concurrency=1 test/zim_content_index_test.dart
+      - name: Confirm no APK was built
+        run: echo 'R05_SOURCE_TEST_ONLY=PASS; APK_BUILT=NO; TABLET_NOT_VERIFIED'
