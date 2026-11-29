@@ -17,6 +17,7 @@ import '../../../zim/zim_index_storage.dart';
 import '../../../zim/zim_index_overview.dart';
 import '../../../zim/zim_index_job_coordinator.dart';
 import '../../../zim/zim_library_reader_page.dart';
+import '../../../zim/zim_bookshelf_page.dart';
 
 class FolderKnowledgePage extends ConsumerStatefulWidget {
   const FolderKnowledgePage({super.key});
@@ -333,6 +334,17 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
           const Text(
             'پوشه موجود AI Knowledge را یک‌بار انتخاب کنید. مدل GGUF وارد نمایه نمی‌شود و فایل اصلی تغییر نمی‌کند.',
           ),
+          FilledButton.icon(
+            key: const ValueKey('open-encyclopedia-bookshelf'),
+            icon: const Icon(Icons.menu_book),
+            label: const Text('کتابخانه دانشنامه‌ها'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ZimBookshelfPage(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 12,
             children: [
