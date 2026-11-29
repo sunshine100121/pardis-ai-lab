@@ -409,6 +409,35 @@ class FolderLibrary {
     return out;
   }
 
+  /// R07: show only text actually present on the retrieved PDF page.
+  /// A match late in a long page must not be replaced with an unrelated
+  /// first 1500 characters; no page number or OCR text is manufactured.
+  static String pdfEvidenceExcerpt(String pageText, String query, {int maxChars = 1500}) {
+    final text = pageText.trim();
+    if (text.length <= maxChars) return text;
+    final normalized = normalize(text);
+    final tokens = normalize(query)
+        .split(RegExp(r'[^\\p{L}\\p{N}]+', unicode: true))
+        .where((term) => term.length > 2)
+        .toSet();
+    var position = -1;
+    for (final token in tokens) {
+      final found = normalized.indexOf(token);
+      if (found >= 0 && (position < 0 || found < position)) {
+        position = found;
+      }
+    }
+    var start = position < 0 ? 0 : (position - 200).clamp(0, text.length - maxChars);
+    // Avoid breaking a UTF-16 surrogate pair.
+    if (start > 0 && text.codeUnitAt(start) >= 0xdc00 &&
+        text.codeUnitAt(start) <= 0xdfff) start--;
+    var end = (start + maxChars).clamp(0, text.length);
+    if (end < text.length && end > 0 &&
+        text.codeUnitAt(end - 1) >= 0xd800 &&
+        text.codeUnitAt(end - 1) <= 0xdbff) end--;
+    return text.substring(start, end);
+  }
+
   Future<List<SearchResult>> search(String question) async =>
       (await searchDetailed(question)).sources;
   Future<KnowledgeReadReport> searchDetailed(
@@ -546,9 +575,7 @@ class FolderLibrary {
             continue;
           }
           for (final hit in indexed) {
-            final snippet = hit.text.length > 1500
-                ? hit.text.substring(0, 1500)
-                : hit.text;
+            final snippet = pdfEvidenceExcerpt(hit.text, question);
             found.add((
               terms.where(normalize(hit.text).contains).length,
               SearchResult(
