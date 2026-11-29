@@ -1,0 +1,49 @@
+name: PALA R10 project-only knowledge and relative speed (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r10-project-isolation.yml
+      - lib/features/chat/domain/project_evidence_scope.dart
+      - lib/features/chat/presentation/providers/chat_provider.dart
+      - test/pala_r10_project_scopes_and_speed_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  project-scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Baseline unchanged
+        run: python3 scripts/check_offline_baseline.py
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format touched Dart only in CI runner
+        run: |
+          dart format lib/features/chat/domain/project_evidence_scope.dart lib/features/chat/presentation/providers/chat_provider.dart test/pala_r10_project_scopes_and_speed_test.dart
+      - name: Analyze source and tests
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/chat/domain/project_evidence_scope.dart lib/features/chat/presentation/providers/chat_provider.dart test/pala_r10_project_scopes_and_speed_test.dart
+      - name: Prepare PDFium native fixture
+        run: |
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
+      - name: Validate project scope, memory separation and measured latency
+        run: |
+          flutter test --concurrency=1 test/pala_r10_project_scopes_and_speed_test.dart test/m12_project_scope_test.dart test/m13_project_public_web_query_test.dart test/pala_r09_first_project_message_test.dart
+      - name: No dependency updates or APK
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R10_SOURCE_ONLY=PASS; APK_BUILT=NO; TABLET_NOT_VERIFIED'
