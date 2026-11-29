@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Protected PALA baseline
         run: python3 scripts/check_offline_baseline.py
       - name: Pocket Farsi V2 local-only readiness logic
