@@ -60,8 +60,12 @@ void main() {
     );
     final job = ZimIndexJobCoordinator(library);
     addTearDown(job.dispose);
+    var stopRequested = false;
     void stopAfterFirst() {
-      if (job.cursor >= 1 && job.running) job.stop();
+      if (!stopRequested && job.cursor >= 1 && job.running) {
+        stopRequested = true;
+        job.stop();
+      }
     }
     job.addListener(stopAfterFirst);
     job.start(
