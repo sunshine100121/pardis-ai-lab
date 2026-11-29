@@ -2108,7 +2108,8 @@ class ChatNotifier extends _ChatBase
       final indexOnly = IndexFirstPolicy.useIndexedOnly(
         question: input,
         indexed: indexedSources,
-        scopeValid: !route.missingOrAmbiguous &&
+        scopeValid:
+            !route.missingOrAmbiguous &&
             (scopedProjectId == null || project != null),
         cancelled: _cancelled || !_alive,
       );
