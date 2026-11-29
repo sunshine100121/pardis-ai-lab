@@ -32,11 +32,13 @@ jobs:
         run: python3 scripts/check_offline_baseline.py
       - name: Resolve pinned packages without drift
         run: flutter pub get --enforce-lockfile
-      - name: Apply Dart formatting only to reviewed R01/R02 source
+      - name: Format only reviewed R01/R02/R03 source and tests
         run: |
           dart format \
             lib/features/chat/domain/turn_latency.dart \
             lib/features/chat/domain/local_chat_routing.dart \
+            lib/features/chat/domain/live_time_answer.dart \
+            lib/features/knowledge/ha_sensor_language.dart \
             lib/features/chat/domain/entities/turn_run.dart \
             lib/features/chat/presentation/providers/chat_turn.dart \
             lib/features/chat/presentation/providers/chat_provider.dart \
@@ -45,11 +47,15 @@ jobs:
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
             test/local_chat_routing_test.dart \
+            test/live_time_answer_test.dart \
+            test/ha_sensor_language_test.dart \
             test/chat_test.dart
           git diff --check
           git add \
             lib/features/chat/domain/turn_latency.dart \
             lib/features/chat/domain/local_chat_routing.dart \
+            lib/features/chat/domain/live_time_answer.dart \
+            lib/features/knowledge/ha_sensor_language.dart \
             lib/features/chat/domain/entities/turn_run.dart \
             lib/features/chat/presentation/providers/chat_turn.dart \
             lib/features/chat/presentation/providers/chat_provider.dart \
@@ -58,18 +64,22 @@ jobs:
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
             test/local_chat_routing_test.dart \
+            test/live_time_answer_test.dart \
+            test/ha_sensor_language_test.dart \
             test/chat_test.dart
           if ! git diff --cached --quiet; then
             git config user.name 'PALA CI'
             git config user.email 'actions@users.noreply.github.com'
-            git commit -m 'style(pala-r02): apply Dart formatting [skip ci]'
+            git commit -m 'style(pala-r03): apply Dart formatting [skip ci]'
             git push origin HEAD:refs/heads/pala/integrated-m01-m06-tablet-2026-11-23
           fi
-      - name: Analyze R01/R02 source, routing, chat and tests
+      - name: Analyze affected R03/R02 routing, clock, sensors and tests
         run: |
           flutter analyze --no-fatal-infos --no-fatal-warnings \
             lib/features/chat/domain/turn_latency.dart \
             lib/features/chat/domain/local_chat_routing.dart \
+            lib/features/chat/domain/live_time_answer.dart \
+            lib/features/knowledge/ha_sensor_language.dart \
             lib/features/chat/domain/entities/turn_run.dart \
             lib/features/chat/presentation/providers/chat_provider.dart \
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
@@ -77,6 +87,8 @@ jobs:
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
             test/local_chat_routing_test.dart \
+            test/live_time_answer_test.dart \
+            test/ha_sensor_language_test.dart \
             test/chat_test.dart
       - name: Prepare locked PDFium for chat fixtures
         run: |
@@ -84,17 +96,21 @@ jobs:
           pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
           test -n "$pdfium"
           echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
-      - name: R01/R02 routing and indexed source regression tests
+      - name: R01/R02/R03 direct-clock, HA and indexed regressions
         run: |
           flutter test --concurrency=1 \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
             test/zim_indexed_project_search_test.dart \
-            test/local_chat_routing_test.dart
-      - name: R02 real chat integration (no APK)
-        run: flutter test --concurrency=1 test/chat_test.dart --plain-name 'R02'
+            test/local_chat_routing_test.dart \
+            test/live_time_answer_test.dart \
+            test/ha_sensor_language_test.dart
+      - name: R02 and R03 chat integration (no APK)
+        run: |
+          flutter test --concurrency=1 test/chat_test.dart --plain-name 'R02'
+          flutter test --concurrency=1 test/chat_test.dart --plain-name 'R03'
       - name: Check frozen dependency and source-only result
         run: |
           git diff --check
           git diff --exit-code -- pubspec.yaml pubspec.lock
-          echo 'PALA_R02_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
+          echo 'PALA_R03_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
