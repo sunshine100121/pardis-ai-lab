@@ -88,6 +88,52 @@ abstract final class VoskLocalModels {
     return models;
   }
 
+  /// Official verified Vosk ZIP: stage safely before publishing the normal
+  /// fixed model directory. Never replace/delete an owner's existing model.
+  /// The caller has already checked the official download size and digest;
+  /// this also checks the digest before any extraction.
+  static Future<void> installOfficialZip(
+    File archiveFile, {
+    required Directory target,
+    required String expectedSha256,
+  }) async {
+    if (await File(p.join(target.path, '.ready')).exists() &&
+        await _modelFilesPresent(target)) return;
+    if (await target.exists()) {
+      throw const FormatException(
+        'پوشه مدل Vosk از قبل وجود دارد؛ برای حفظ اطلاعات جایگزین نمی‌شود.',
+      );
+    }
+    if (!await archiveFile.exists() ||
+        await archiveFile.length() > _maxArchiveBytes) {
+      throw const FormatException('فایل Vosk رسمی پیدا نشد یا بیش از حد بزرگ است.');
+    }
+    final digest = (await sha256.bind(archiveFile.openRead()).first).toString();
+    if (digest.toLowerCase() != expectedSha256.toLowerCase()) {
+      throw const FormatException(
+        'امضای SHA-256 مدل Vosk معتبر نیست؛ نصب لغو شد.',
+      );
+    }
+    final stage = await Directory(p.join(target.parent.path,
+        '.pala-vosk-official-stage-${DateTime.now().microsecondsSinceEpoch}'))
+        .create();
+    try {
+      await Isolate.run(() => _extract(archiveFile.path, stage.path));
+      if (!await _modelFilesPresent(stage)) {
+        throw const FormatException(
+          'فایل Vosk کامل استخراج نشد؛ پوشه اصلی دست‌نخورده ماند.',
+        );
+      }
+      await File(p.join(stage.path, '.ready')).writeAsString('ok', flush: true);
+      if (await target.exists()) {
+        throw const FormatException('مدل دیگری در همین مسیر وجود دارد.');
+      }
+      await stage.rename(target.path);
+    } finally {
+      if (await stage.exists()) await stage.delete(recursive: true);
+    }
+  }
+
   static Future<VoskLocalModel> importZip(
     File archiveFile, {
     Directory? root,
