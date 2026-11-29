@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../chat/domain/conversation_workspace.dart';
 import '../chat/presentation/providers/chat_provider.dart';
+import '../settings/presentation/providers/effective_settings_provider.dart';
 import '../zim/zim_source.dart';
 import 'folder_library.dart';
 import 'approved_pdf_citation.dart';
