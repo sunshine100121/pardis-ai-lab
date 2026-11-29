@@ -9,7 +9,7 @@ class VoiceEngineSelection {
   const VoiceEngineSelection(this.kind, this.adapter, this.model);
 
   static final RegExp _format = RegExp(
-    r'^(stt|tts):([a-z][a-z0-9_-]{0,31}):([a-z][a-z0-9._-]{0,47})$',
+    r'^(stt|tts):([a-z][a-z0-9_-]{0,31}):([a-z0-9][a-z0-9._-]{0,47})$',
   );
 
   static VoiceEngineSelection? parse(String? id) {
