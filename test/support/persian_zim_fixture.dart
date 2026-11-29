@@ -49,6 +49,7 @@ SparseZimSource persianZim({
   bool englishGarden = false,
   bool duplicateGardenTitle = false,
   bool illustrated = false,
+  bool linkedArticles = false,
   String archive = 'دانشنامهٔ فارسی آزمون',
 }) {
   final entries = <Map<String, dynamic>>[
@@ -102,6 +103,12 @@ SparseZimSource persianZim({
       (a, b) => (a['ns'] as String).compareTo(b['ns'] as String) != 0
           ? (a['ns'] as String).compareTo(b['ns'] as String)
           : (a['url'] as String).compareTo(b['url'] as String),
+    );
+  }
+  if (linkedArticles) {
+    final article = entries.firstWhere((e) => e['url'] == 'Behbahan');
+    article['text'] = (article['text'] as String).replaceFirst(
+      '</body>', '<a href="Mars">مقاله سیاره</a></body>',
     );
   }
   if (embeddedIndex) {
