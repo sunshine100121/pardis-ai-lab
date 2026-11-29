@@ -59,32 +59,34 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final dir = await Directory.systemTemp.createTemp('pala-r11-ui-');
-    addTearDown(() => dir.delete(recursive: true));
-    final folder = FixtureFolder({
-      'garden.zim': persianZim(englishGarden: true),
-    });
-    final library = FolderLibrary(access: folder);
-    await library.refresh();
-    final storage = ZimIndexStorage(
-      directory: dir,
-      maxDatabaseBytes: 2 * 1024 * 1024,
-      reserveBytes: 1,
-      availableBytes: () async => 16 * 1024 * 1024,
-    );
-    // The indexing service yields to real event-loop turns between batches;
-    // testWidgets' fake time cannot advance an awaited delayed future.
-    await tester.runAsync(() async {
+    // File IO and bounded ZIM index batches belong to the real event loop;
+    // never await real Directory.createTemp from testWidgets' fake clock.
+    final setup = await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('pala-r11-ui-');
+      final folder = FixtureFolder({
+        'garden.zim': persianZim(englishGarden: true),
+      });
+      final library = FolderLibrary(access: folder);
+      await library.refresh();
+      final storage = ZimIndexStorage(
+        directory: dir,
+        maxDatabaseBytes: 2 * 1024 * 1024,
+        reserveBytes: 1,
+        availableBytes: () async => 16 * 1024 * 1024,
+      );
       await ZimIndexService(
         library,
         storage,
       ).run(uri: 'garden.zim', allowed: () => true);
+      return (dir: dir, library: library, storage: storage);
     });
+    if (setup == null) throw StateError('R11 fixture did not start');
+    addTearDown(() => setup.dir.delete(recursive: true));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          folderLibraryProvider.overrideWithValue(library),
-          zimIndexStorageProvider.overrideWith((ref) async => storage),
+          folderLibraryProvider.overrideWithValue(setup.library),
+          zimIndexStorageProvider.overrideWith((ref) async => setup.storage),
         ],
         child: const MaterialApp(home: FolderKnowledgePage()),
       ),
@@ -94,7 +96,6 @@ void main() {
     expect(find.byKey(const ValueKey('zim-index-complete')), findsOneWidget);
     expect(find.textContaining('پیمایش تکمیل شده'), findsOneWidget);
     expect(find.textContaining('ردشده:'), findsOneWidget);
-    // The original lightweight folder index and text index are independent.
     expect(find.textContaining('حجم نمایه سبکِ پوشه'), findsOneWidget);
   });
 
