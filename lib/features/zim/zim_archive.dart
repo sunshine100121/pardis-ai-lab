@@ -613,143 +613,17 @@ class ZimArchive {
         : found;
   }
 
-  /// R14/R15: confirm an in-archive movie entry before displaying Play.
-  /// This reads only ZIM metadata; it does not load/copy video bytes.
+  /// Confirms that a referenced movie is genuinely inside this ZIM.
+  /// This is metadata-only: never extracts bytes or starts playback.
   Future<bool> hasLocalVideo(ZimEntry article, String reference) =>
       _run(() async {
-        if (!RegExp(r'\.(mp4|m4v|webm|ogv)    ZimEntry article,
-    String reference,
-    File target, {
-    int maxVideoBytes = 256 * 1024 * 1024,
-    bool Function()? cancelled,
-  }) => _run(() async {
-    if (maxVideoBytes < 1 ||
-        maxVideoBytes > 256 * 1024 * 1024 ||
-        !RegExp(
-          r'\.(mp4|webm|ogv|m4v)$',
-          caseSensitive: false,
-        ).hasMatch(reference))
-      return false;
-    final media = await _localVideoEntry(article, reference, const {
-      'video/mp4',
-      'video/webm',
-      'video/ogg',
-      'video/x-m4v',
-    });
-    if (media == null || cancelled?.call() == true) return false;
-    final range = await _storedBlobRange(media);
-    if (range != null && (range.$2 == 0 || range.$2 > maxVideoBytes))
-      return false;
-    var succeeded = false;
-    try {
-      await target.parent.create(recursive: true);
-      final output = await target.open(mode: FileMode.write);
-      try {
-        if (range != null) {
-          for (var at = 0; at < range.$2;) {
-            if (cancelled?.call() == true) return false;
-            final count = (range.$2 - at).clamp(0, 256 * 1024);
-            final bytes = await _readAt(_file, range.$1 + at, count);
-            if (bytes.length != count)
-              throw const FormatException('Video truncated');
-            await output.writeFrom(bytes);
-            at += count;
-          }
-        } else {
-          final bytes = await _content(media);
-          if (bytes.isEmpty || bytes.length > maxVideoBytes) return false;
-          await output.writeFrom(bytes);
-        }
-        await output.flush();
-      } finally {
-        await output.close();
-      }
-      succeeded = cancelled?.call() != true;
-      return succeeded;
-    } catch (_) {
-      return false;
-    } finally {
-      if (!succeeded && await target.exists()) await target.delete();
-    }
-  });
-
-  Future<String?> localSubtitle(ZimEntry article, String reference) =>
-      _run(() async {
-        if (!RegExp(r'\.(srt|vtt)$', caseSensitive: false).hasMatch(reference))
-          return null;
-        final media = await _localVideoEntry(article, reference, const {
-          'text/vtt',
-          'text/plain',
-          'application/x-subrip',
-          'application/octet-stream',
-        });
-        if (media == null) return null;
-        final stored = await _storedBlobRange(media);
-        if (stored != null && stored.$2 > 1024 * 1024) return null;
-        final bytes = await _content(media);
-        return bytes.length > 1024 * 1024
-            ? null
-            : utf8.decode(bytes, allowMalformed: true);
-      });
-
-  /// Presence only: using this embedded Xapian index requires a compatible
-  /// search implementation; this reader does not treat it as searchable.
-  Future<bool> hasEmbeddedFullTextIndex() => _run(
-    () async =>
-        await _findPath('X', 'fulltext/xapian') != null ||
-        await _findPath('Z', '/fulltextIndex/xapian') != null,
-  );
-
-  Future<String?> metadata(String name) => _run(() async {
-    final e = await _findPath('M', name);
-    if (e == null) return null;
-    final resolved = await _resolve(e);
-    return resolved == null
-        ? null
-        : utf8.decode(await _content(resolved), allowMalformed: true);
-  });
-}
-
-class _BoundedClusterOutput extends OutputMemoryStream {
-  final int limit;
-  _BoundedClusterOutput(this.limit);
-  void _check(int count) {
-    if (count < 0 || count > limit - length) {
-      throw const FormatException('ZIM: expanded cluster exceeds safety limit');
-    }
-  }
-
-  @override
-  void writeByte(int value) {
-    _check(1);
-    super.writeByte(value);
-  }
-
-  @override
-  void writeBytes(List<int> bytes, {int? length}) {
-    _check(length ?? bytes.length);
-    super.writeBytes(bytes, length: length);
-  }
-
-  @override
-  void writeStream(InputStream stream) {
-    _check(stream.length);
-    super.writeStream(stream);
-  }
-
-  @override
-  void writeBackReference(int distance, int count) {
-    _check(count);
-    super.writeBackReference(distance, count);
-  }
-}
-, caseSensitive: false)
+        if (!RegExp(r'\.(mp4|m4v|webm|ogv)$', caseSensitive: false)
             .hasMatch(reference)) return false;
-        final media = await _localVideoEntry(article, reference, const {
+        final entry = await _localVideoEntry(article, reference, const {
           'video/mp4', 'video/webm', 'video/ogg', 'video/x-m4v',
         });
-        if (media == null) return false;
-        final stored = await _storedBlobRange(media);
+        if (entry == null) return false;
+        final stored = await _storedBlobRange(entry);
         return stored == null ||
             (stored.$2 > 0 && stored.$2 <= 256 * 1024 * 1024);
       });
