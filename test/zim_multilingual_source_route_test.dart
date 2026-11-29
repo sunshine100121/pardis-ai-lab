@@ -117,6 +117,40 @@ void main() {
     expect(route.sourceIds, isNot(contains(id('medical.pdf'))));
   });
 
+  test('R07 named PDF wins even when question says only encyclopedia', () {
+    final route = ZimMultilingualSourceRoute.choose(
+      'فقط از فایل Dreame_X50_Pardis_Home_Assistant_Complete_FA_2026.pdf '
+      'در مورد بازگشت دریمی به شارژ پاسخ بده؛ از دانشنامه استفاده نکن.',
+      data,
+    );
+    expect(route.exclusive, isTrue);
+    expect(route.missingOrAmbiguous, isFalse);
+    expect(route.sourceIds, {id('dreame.pdf')});
+    expect(route.requestedFile,
+        'dreame_x50_pardis_home_assistant_complete_fa_2026.pdf');
+    expect(route.pdfQuery, contains('بازگشت'));
+    expect(route.pdfQuery, isNot(contains('.pdf')));
+    expect(route.sourceIds, isNot(contains(id('wikipedia.zim'))));
+  });
+
+  test('R07 missing or disabled named PDF never falls through to other files', () {
+    final missing = ZimMultilingualSourceRoute.choose(
+      'طبق missing_2026.pdf بازگشت دریمی را توضیح بده',
+      data,
+    );
+    expect(missing.exclusive, isTrue);
+    expect(missing.missingOrAmbiguous, isTrue);
+    expect(missing.sourceIds, isEmpty);
+    final scoped = ZimMultilingualSourceRoute.choose(
+      'طبق Dreame_X50_Pardis_Home_Assistant_Complete_FA_2026.pdf بازگشت',
+      data,
+      projectAllowed: {id('medical.pdf')},
+    );
+    expect(scoped.exclusive, isTrue);
+    expect(scoped.missingOrAmbiguous, isTrue);
+    expect(scoped.sourceIds, isEmpty);
+  });
+
   test('ordinary use of the word only is never a source restriction', () {
     final route = ZimMultilingualSourceRoute.choose(
       'Please give only two short sentences about gravity.',
