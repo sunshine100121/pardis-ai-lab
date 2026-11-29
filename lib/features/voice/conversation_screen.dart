@@ -489,6 +489,18 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
     final l10n = context.l10n;
     await _prepareModel(l10n);
     if (_closed) return;
+    // Persian PTT is explicitly local-first: never record a question for
+    // a missing/unloaded Qwen and then show an empty answer.
+    if (!_remote && (_modelId == null ||
+        ref.read(modelManagerProvider).loadedModelId != _modelId)) {
+      _set(() {
+        _phase = ConversationPhase.idle;
+        _muted = true;
+        _notice = 'مدل محلی Qwen آماده نیست. ابتدا مدل نصب‌شده را '
+            'در بخش مدل مکالمه انتخاب و بارگذاری کنید.';
+      });
+      return;
+    }
     final settings = ref.read(settingsProvider);
     final packs = ref.read(voiceModelsProvider);
     // Installed Kokoro/Supertonic packs do not speak Persian. In Persian,
@@ -851,7 +863,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
       spoken: true,
       turnOverrides: ConversationScreen.turnSettingsFor(most),
     );
-    if (!accepted && _turn) _finishTurn();
+    if (!accepted && _turn) {
+      _set(() => _notice =
+          'پرسش به مدل محلی ارسال نشد. آماده‌بودن Qwen و حافظه آزاد را بررسی کنید.');
+      _finishTurn();
+    }
   }
 
   /// The remote connection failed (offline, the laptop asleep, a key
