@@ -1593,47 +1593,50 @@ void main() {
     );
   });
 
-  test('R02 assistant chat bypasses document/index/web read and keeps [0]', () async {
-    container.dispose();
-    final search = TestSearch();
-    container = ProviderContainer(
-      overrides: [
-        onlineTurnPermissionProvider.overrideWith(
-          OwnerApprovedWebTurnForChatTests.new,
-        ),
-        appDatabaseProvider.overrideWithValue(db),
-        llamaEngineProvider.overrideWithValue(engine),
-        settingsProvider.overrideWith(AlwaysWebSettings.new),
-        modelManagerProvider.overrideWith(TestModels.new),
-        duckDuckGoScraperProvider.overrideWithValue(search),
-        webPageReaderProvider.overrideWithValue(TestReader()),
-      ],
-    );
-    final n = container.read(chatProvider.notifier);
-    for (final question in [
-      'سلام پالا، خوبی؟ خودت رو در دو جمله کوتاه فارسی معرفی کن.',
-      'چرا برگ بیشتر گیاهان سبز است؟ فقط از دانش داخلی خودت '
-          'جواب بده. از دانشنامه‌ها استفاده نکن.',
-    ]) {
-      engine.receivedMessages = null;
-      await n.send(question);
-      expect(container.read(chatProvider).error, isNull);
-      expect(engine.receivedMessages, isNotNull);
-      expect(engine.judgeCalls, 0);
-      expect(engine.receivedTools, isEmpty);
-      expect(search.calls, 0);
-      final msg = container.read(chatProvider).messages.last;
-      expect(msg.sourcesJson, '[]');
-      final run = TurnRun.decode(msg.runJson)!;
-      expect(run.metrics['modelKnowledge'], isTrue);
-      expect(run.metrics['offlineKnowledge'], isNull);
-      final latency = run.metrics['latency'] as Map;
-      expect(latency, isNot(contains('sourceRoutingMs')));
-      expect(latency, isNot(contains('directSourceSearchMs')));
-      expect(latency, isNot(contains('indexedSearchMs')));
-      expect(latency, contains('routingMs'));
-    }
-  });
+  test(
+    'R02 assistant chat bypasses document/index/web read and keeps [0]',
+    () async {
+      container.dispose();
+      final search = TestSearch();
+      container = ProviderContainer(
+        overrides: [
+          onlineTurnPermissionProvider.overrideWith(
+            OwnerApprovedWebTurnForChatTests.new,
+          ),
+          appDatabaseProvider.overrideWithValue(db),
+          llamaEngineProvider.overrideWithValue(engine),
+          settingsProvider.overrideWith(AlwaysWebSettings.new),
+          modelManagerProvider.overrideWith(TestModels.new),
+          duckDuckGoScraperProvider.overrideWithValue(search),
+          webPageReaderProvider.overrideWithValue(TestReader()),
+        ],
+      );
+      final n = container.read(chatProvider.notifier);
+      for (final question in [
+        'سلام پالا، خوبی؟ خودت رو در دو جمله کوتاه فارسی معرفی کن.',
+        'چرا برگ بیشتر گیاهان سبز است؟ فقط از دانش داخلی خودت '
+            'جواب بده. از دانشنامه‌ها استفاده نکن.',
+      ]) {
+        engine.receivedMessages = null;
+        await n.send(question);
+        expect(container.read(chatProvider).error, isNull);
+        expect(engine.receivedMessages, isNotNull);
+        expect(engine.judgeCalls, 0);
+        expect(engine.receivedTools, isEmpty);
+        expect(search.calls, 0);
+        final msg = container.read(chatProvider).messages.last;
+        expect(msg.sourcesJson, '[]');
+        final run = TurnRun.decode(msg.runJson)!;
+        expect(run.metrics['modelKnowledge'], isTrue);
+        expect(run.metrics['offlineKnowledge'], isNull);
+        final latency = run.metrics['latency'] as Map;
+        expect(latency, isNot(contains('sourceRoutingMs')));
+        expect(latency, isNot(contains('directSourceSearchMs')));
+        expect(latency, isNot(contains('indexedSearchMs')));
+        expect(latency, contains('routingMs'));
+      }
+    },
+  );
 
   test('R02 casual self-introduction in a project is not refused for absent sources', () async {
     final workspace = container.read(conversationWorkspaceProvider.notifier);
@@ -1647,7 +1650,10 @@ void main() {
     expect(container.read(chatProvider).error, isNull);
     expect(engine.receivedMessages, isNotNull);
     expect(message.sourcesJson, '[]');
-    expect(message.content, isNot(contains('در منابع متصل به این پروژه شاهد مرتبطی پیدا نشد')));
+    expect(
+      message.content,
+      isNot(contains('در منابع متصل به این پروژه شاهد مرتبطی پیدا نشد')),
+    );
   });
 
   test('no-source model answers are marked as model knowledge', () async {

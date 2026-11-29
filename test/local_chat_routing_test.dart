@@ -55,7 +55,9 @@ void main() {
     }
     test('long inputs are not silently stripped of evidence', () {
       expect(
-        LocalChatRouting.forQuestion('سلام پالا، ' + List.filled(550, 'ب').join()),
+        LocalChatRouting.forQuestion(
+          'سلام پالا، ' + List.filled(550, 'ب').join(),
+        ),
         evidence,
       );
     });

@@ -1745,9 +1745,11 @@ class ChatNotifier extends _ChatBase
     // the prompt-level nudge.
     _primeThinking(system, settings, engine);
     if (t.modelOnly) {
-      system.write('\nThis turn explicitly uses only model knowledge. '
-          'Answer naturally in the user\'s language. '
-          'Do not invent or imply document or encyclopedia citations.');
+      system.write(
+        '\nThis turn explicitly uses only model knowledge. '
+        'Answer naturally in the user\'s language. '
+        'Do not invent or imply document or encyclopedia citations.',
+      );
     }
     final turnNotes = StringBuffer();
     // A French or Spanish question gets its answer in that language, with
