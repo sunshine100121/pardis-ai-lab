@@ -120,6 +120,7 @@ import '../../domain/local_chat_routing.dart';
 import '../../domain/chat_history_recall.dart';
 import '../../domain/turn_policy.dart';
 import '../../domain/project_knowledge_policy.dart';
+import '../../domain/project_evidence_scope.dart';
 import '../../domain/online_permission_policy.dart';
 import '../../domain/project_public_web_query.dart';
 import 'online_turn_permission.dart';
@@ -2290,18 +2291,51 @@ class ChatNotifier extends _ChatBase
           )
           .toList();
     }
-    if (_projectId != null && t.sources.isNotEmpty) {
-      final current = ref
-          .read(conversationWorkspaceProvider)
-          .projects
-          .where((p) => p.id == _projectId)
-          .firstOrNull;
-      t.sources = ProjectKnowledgePolicy.rank(
-        input,
-        t.sources,
-        specialistCollection: current?.collection ?? '',
-        maxResults: 16,
-      );
+    if (_projectId != null) {
+      // R10: enforce the selected project's still-current scope on ALL
+      // assembled evidence, including recalled web hits or legacy direct
+      // ZIM URLs with no embedded source ID.
+      final workspace = ref.read(conversationWorkspaceProvider);
+      final current = workspace.projects
+          .where((p) => p.id == _projectId).firstOrNull;
+      if (!workspace.readable || current == null ||
+          workspace.memberships[state.chatId] != _projectId ||
+          scopeProject == null ||
+          !current.sameKnowledgeScope(scopeProject)) {
+        t.sources = [];
+        t.offlineRefusal = 'محدوده منابع پروژه تغییر کرده یا قابل تأیید نیست؛ دوباره درخواست کنید.';
+      } else {
+        final before = t.sources.length;
+        final localState = await ref.read(offlineKnowledgeProvider).library.state();
+        if (_cancelled || !_alive) return null;
+        final audit = ProjectEvidenceScope.verify(
+          project: current,
+          candidates: t.sources,
+          libraryState: localState,
+          allowPublicWeb: settings.webSearchEnabled &&
+              found.plan.mode != RetrievalMode.none,
+        );
+        t.sources = ProjectKnowledgePolicy.rank(
+          input,
+          audit.sources,
+          specialistCollection: current.collection,
+          maxResults: 16,
+        );
+        t.offlineRead ??= <String, dynamic>{};
+        t.offlineRead!['projectScope'] = <String, dynamic>{
+          'mode': 'project_only',
+          'selectedLocalSources': current.sourceIds.length,
+          'authorizedCollections': <String>{
+            if (current.collection.trim().isNotEmpty) current.collection,
+            ...current.sharedCollections,
+          }.length,
+          'acceptedLocalEvidence': audit.local,
+          'acceptedPublicEvidence': audit.public,
+          'rejectedEvidence': audit.rejected,
+          'rankedEvidence': t.sources.length,
+          'sourceCandidates': before,
+        };
+      }
     }
     final fitted = await _fitEvidence(
       input,
