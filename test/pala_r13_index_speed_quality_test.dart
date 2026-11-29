@@ -41,11 +41,15 @@ void main() {
       availableBytes: () async => 16 * 1024 * 1024,
     );
     final service = ZimIndexService(library, storage);
+    final optimizedTimer = Stopwatch()..start();
     final first = await service.run(
       uri: 'garden.zim',
       allowed: () => true,
       entriesPerBatch: 1,
     );
+    optimizedTimer.stop();
+    // ignore: avoid_print
+    print('R13 OPTIMIZED INDEX BUILD: \${optimizedTimer.elapsedMilliseconds}ms, SAF opens=\$count');
     expect(first.cancelled, false);
     expect(first.cursor, first.total);
     expect(count, 1, reason: 'One SAF open for entire owner-started run');
