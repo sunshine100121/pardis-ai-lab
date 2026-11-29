@@ -30,8 +30,6 @@ class ModelStorage {
   /// GGUF models plus the voice files (ONNX models, token lists and the
   /// Kokoro archive, which is unpacked next to them), and the safetensors
   /// VAEs and ESRGAN upscaler of the desktop image and video models.
-  static const _officialVoskZip = 'vosk-model-small-fa-0.42.zip';
-
   static const fileExtensions = [
     '.gguf',
     '.onnx',
@@ -82,9 +80,8 @@ class ModelStorage {
     if (fileName != p.basename(fileName) ||
         fileName.contains('\\') ||
         fileName.contains('/') ||
-        (!fileExtensions.any(fileName.toLowerCase().endsWith) &&
-            fileName != _officialVoskZip)) {
-      throw const FormatException('نام فایل مدل معتبر نیست؛ فقط مدل‌ها و بسته‌های صوتی پشتیبانی‌شده مجازند.');
+        !fileExtensions.any(fileName.toLowerCase().endsWith)) {
+      throw const FormatException('Choose a single .gguf filename.');
     }
     if (DesktopHost.active) {
       await modelsDir();
@@ -148,11 +145,7 @@ class ModelStorage {
   static Future<String> validateAndHash(String path) => Isolate.run(() async {
     final file = File(path);
     final name = path.toLowerCase().replaceFirst(RegExp(r'\.part$'), '');
-    // Only the specifically pinned official Vosk ZIP may bypass GGUF magic.
-    // The download manager separately checks its exact size and SHA-256.
-    // Do not allow arbitrary ZIP files through general model downloads.
-    if (p.basename(name) == _officialVoskZip ||
-        fileExtensions.any((e) => e != '.gguf' && name.endsWith(e))) {
+    if (fileExtensions.any((e) => e != '.gguf' && name.endsWith(e))) {
       return (await sha256.bind(file.openRead()).first).toString();
     }
     final handle = await file.open();
