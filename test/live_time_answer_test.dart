@@ -16,6 +16,54 @@ void main() {
     expect(LiveTimeAnswer.intent('what time is it now?'), LiveTimeKind.clock);
   });
 
+
+  test('R03: Persian compound device time and date stays on direct path', () {
+    final phrases = <String>[
+      'الان ساعت چنده و امروز چندمه؟',
+      'سلام پالا، الان ساعت و تاریخ را به وقت ایران همراه روز هفته بگو.',
+      'پالا الان ساعت فعلی دستگاه رو با تاریخ و روز هفته بگو',
+      'سلام پالا، تاریخ و ساعت امروز رو با روز هفته اعلام کن',
+    ];
+    for (final q in phrases) {
+      expect(LiveTimeAnswer.intent(q), LiveTimeKind.dateTime, reason: q);
+    }
+    expect(
+      LiveTimeAnswer.intent('پالا، الان ساعت چنده؟'),
+      LiveTimeKind.clock,
+    );
+    expect(
+      LiveTimeAnswer.intent('سلام پالا امروز چه روزیه؟'),
+      LiveTimeKind.date,
+    );
+  });
+
+  test('R03: explicit Iran timezone is derived from same device instant', () {
+    final answer = LiveTimeAnswer.deviceForQuestion(
+      LiveTimeKind.dateTime,
+      'الان ساعت و تاریخ رو به وقت ایران و روز هفته بگو',
+      clock: () => DateTime.utc(2026, 11, 28, 21, 45, 9),
+    );
+    expect(answer, contains('ساعت ایران: 01:15:09'));
+    expect(answer, contains('تاریخ ایران (میلادی): 2026/11/29، یکشنبه'));
+    expect(answer, contains('Asia/Tehran (UTC+03:30)'));
+    expect(answer, isNot(contains('ساعت دستگاه')));
+  });
+
+  test('R03: no historical, foreign, document or configuration intercept', () {
+    for (final q in [
+      'چطور ساعت و تاریخ دستگاه را تنظیم کنم؟',
+      'ساعت توکیو الان چنده؟',
+      'در سال ۲۰۲۰ چه روزی بوده؟',
+      'در فایل guide.pdf تاریخ امروز را پیدا کن',
+      'در دانشنامه درباره تاریخ و ساعت خورشیدی توضیح بده',
+      'سلام پالا، ساعت و تاریخ در تاریخچه باغ چه معنایی دارند؟',
+      'چرا ساعت و تاریخ روی تلفن من اشتباه شده است؟',
+      'امروز چه روزیه در تقویم سال ۲۰۲۰؟',
+    ]) {
+      expect(LiveTimeAnswer.intent(q), isNull, reason: q);
+    }
+  });
+
   test('historical, foreign and sensor-value requests are not intercepted', () {
     for (final question in [
       'ساعت اوج آلودگی باغ کی است؟',
