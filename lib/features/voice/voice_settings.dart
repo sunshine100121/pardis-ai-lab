@@ -29,7 +29,7 @@ import '../../core/platform/form_factor.dart';
 /// deleting it. Only file presence is shown; digest is checked at install.
 final _existingOfficialVoskZip = FutureProvider<bool>((ref) async {
   try {
-    return (await VoskOfficialDownload.resolve(
+    return await (await VoskOfficialDownload.resolve(
       VoiceModels.voskPersian.files.single.fileName)).exists();
   } catch (_) {
     return false;
