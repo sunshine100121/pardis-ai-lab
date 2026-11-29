@@ -43,6 +43,11 @@ class LocalBackupService {
     'chat_model_pins_v1',
     // Owner-selected personal-memory learning, retention and reply preferences.
     'pala_memory_preferences_v1',
+    // Preserve the owner's explicit STT/TTS and Android Persian voice selections.
+    'pala_voice_stt_model_choice_v1',
+    'pala_voice_tts_model_choice_v1',
+    'pala_voice_android_tts_engine_v1',
+    'pala_voice_android_tts_voice_v1',
     _schedules,
   ];
 
