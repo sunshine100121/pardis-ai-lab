@@ -1656,7 +1656,6 @@ void main() {
     );
   });
 
-
   test('R03 combined clock and date uses device, not Qwen or search', () async {
     final notifier = container.read(chatProvider.notifier);
     engine.receivedMessages = null;
@@ -1675,31 +1674,40 @@ void main() {
     expect(engine.receivedMessages, isNull);
   });
 
-  test('R03 Persian botanical possibility never hits HA read-only route', () async {
-    final notifier = container.read(chatProvider.notifier);
-    engine.receivedMessages = null;
-    expect(
-      await notifier.send(
-        'آیا می‌توان شمعدانی را در زمستان بیرون گذاشت؟ '
-        'تفاوت Geranium و Pelargonium چیست؟',
-      ),
-      isTrue,
-    );
-    final message = container.read(chatProvider).messages.last;
-    expect(message.content, isNot(contains('Home Assistant تنظیم نشده')));
-    expect(engine.receivedMessages, isNotNull);
-  });
+  test(
+    'R03 Persian botanical possibility never hits HA read-only route',
+    () async {
+      final notifier = container.read(chatProvider.notifier);
+      engine.receivedMessages = null;
+      expect(
+        await notifier.send(
+          'آیا می‌توان شمعدانی را در زمستان بیرون گذاشت؟ '
+          'تفاوت Geranium و Pelargonium چیست؟',
+        ),
+        isTrue,
+      );
+      final message = container.read(chatProvider).messages.last;
+      expect(message.content, isNot(contains('Home Assistant تنظیم نشده')));
+      expect(engine.receivedMessages, isNotNull);
+    },
+  );
 
-  test('R03 live garden sensor without grant never fabricates a value', () async {
-    final notifier = container.read(chatProvider.notifier);
-    engine.receivedMessages = null;
-    expect(await notifier.send('دمای باغ الان چقدره؟'), isTrue);
-    final message = container.read(chatProvider).messages.last;
-    expect(message.content, contains('دسترسی خواندنی Home Assistant تنظیم نشده'));
-    expect(message.content, contains('نمی‌توانم تأیید کنم'));
-    expect(engine.receivedMessages, isNull);
-    expect(message.sourcesJson, '[]');
-  });
+  test(
+    'R03 live garden sensor without grant never fabricates a value',
+    () async {
+      final notifier = container.read(chatProvider.notifier);
+      engine.receivedMessages = null;
+      expect(await notifier.send('دمای باغ الان چقدره؟'), isTrue);
+      final message = container.read(chatProvider).messages.last;
+      expect(
+        message.content,
+        contains('دسترسی خواندنی Home Assistant تنظیم نشده'),
+      );
+      expect(message.content, contains('نمی‌توانم تأیید کنم'));
+      expect(engine.receivedMessages, isNull);
+      expect(message.sourcesJson, '[]');
+    },
+  );
 
   test('no-source model answers are marked as model knowledge', () async {
     final n = container.read(chatProvider.notifier);

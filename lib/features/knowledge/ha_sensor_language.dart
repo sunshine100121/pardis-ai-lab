@@ -176,8 +176,15 @@ class HaSensorLanguage {
     final readingWithContext =
         _has(q, ['چیست', 'چیه', 'است', 'هست']) &&
         _has(q, [
-          'همین الان', 'الان', 'فعلی', 'اکنون',
-          'مقدار', 'میزان', 'وضعیت', 'حسگر', 'سنسور',
+          'همین الان',
+          'الان',
+          'فعلی',
+          'اکنون',
+          'مقدار',
+          'میزان',
+          'وضعیت',
+          'حسگر',
+          'سنسور',
         ]);
     final asksReading = readingForm || readingWithContext;
     final asksSensor = _kind(q) != null || _has(q, ['حسگر', 'سنسور', 'sensor']);

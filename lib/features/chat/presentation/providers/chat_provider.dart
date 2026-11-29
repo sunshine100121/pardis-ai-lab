@@ -881,14 +881,12 @@ class ChatNotifier extends _ChatBase
         final result = kind != null && kind != LiveTimeKind.sensorUpdate
             ? LiveTimeAnswer.deviceForQuestion(kind, t.input)
             : kind == LiveTimeKind.sensorUpdate
-            ? await ref.read(offlineKnowledgeProvider).sensorLastUpdate(
-                t.input,
-                permitted: _projectId == null,
-              )
-            : await ref.read(offlineKnowledgeProvider).sensorCurrentValue(
-                t.input,
-                permitted: _projectId == null,
-              );
+            ? await ref
+                  .read(offlineKnowledgeProvider)
+                  .sensorLastUpdate(t.input, permitted: _projectId == null)
+            : await ref
+                  .read(offlineKnowledgeProvider)
+                  .sensorCurrentValue(t.input, permitted: _projectId == null);
         // Application-only result: no Qwen token, no encyclopedia,
         // no web judge, no remote service and no invented citation.
         // The sensor path reads only one approved entity with a GET.

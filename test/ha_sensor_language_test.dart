@@ -100,7 +100,6 @@ void main() {
     },
   );
 
-
   test('R03: می‌توان is a verb, never a Home Assistant power reading', () {
     for (final question in [
       'آیا می‌توان شمعدانی را زمستان بیرون گذاشت و تفاوت Geranium و Pelargonium چیست؟',
@@ -112,8 +111,11 @@ void main() {
       'مفهوم توان الکتریکی چیست؟',
       'در دانشنامه درباره توان باتری توضیح بده.',
     ]) {
-      expect(HaSensorLanguage.isLiveQuestion(question), isFalse,
-          reason: question);
+      expect(
+        HaSensorLanguage.isLiveQuestion(question),
+        isFalse,
+        reason: question,
+      );
     }
   });
 
@@ -125,8 +127,11 @@ void main() {
       'رطوبت خاک رزماری چطوره؟',
       'آلودگی باغ الان چقدره؟',
     ]) {
-      expect(HaSensorLanguage.isLiveQuestion(question), isTrue,
-          reason: question);
+      expect(
+        HaSensorLanguage.isLiveQuestion(question),
+        isTrue,
+        reason: question,
+      );
     }
   });
 

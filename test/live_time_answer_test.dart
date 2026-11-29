@@ -16,7 +16,6 @@ void main() {
     expect(LiveTimeAnswer.intent('what time is it now?'), LiveTimeKind.clock);
   });
 
-
   test('R03: Persian compound device time and date stays on direct path', () {
     final phrases = <String>[
       'الان ساعت چنده و امروز چندمه؟',
@@ -27,10 +26,7 @@ void main() {
     for (final q in phrases) {
       expect(LiveTimeAnswer.intent(q), LiveTimeKind.dateTime, reason: q);
     }
-    expect(
-      LiveTimeAnswer.intent('پالا، الان ساعت چنده؟'),
-      LiveTimeKind.clock,
-    );
+    expect(LiveTimeAnswer.intent('پالا، الان ساعت چنده؟'), LiveTimeKind.clock);
     expect(
       LiveTimeAnswer.intent('سلام پالا امروز چه روزیه؟'),
       LiveTimeKind.date,
