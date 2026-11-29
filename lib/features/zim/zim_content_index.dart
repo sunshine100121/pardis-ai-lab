@@ -199,10 +199,25 @@ class ZimContentIndex {
       // ranking. A one-word title hit must not crowd out a body passage
       // covering the full question from another archive.
       final candidateLimit = (limit * 4).clamp(4, 20);
-      final rows = db.select(
+      // R05: explicitly retrieve an exact article title, even when FTS
+      // body/tag matches fill the candidate window. Only indexed text from
+      // the same authorized archive is eligible; never manufacture a page.
+      final exactTitle = query.trim().toLowerCase();
+      final exactRows = exactTitle.length >= 2 && exactTitle.length <= 160
+          ? db.select(
+              'SELECT entry_id,title,body,-1000000.0 AS rank FROM $table '
+              'WHERE lower(trim(title)) = ? LIMIT 2',
+              [exactTitle],
+            )
+          : const <Row>[];
+      final fuzzyRows = db.select(
         'SELECT entry_id,title,body,bm25($table) AS rank FROM $table '
         'WHERE $table MATCH ? ORDER BY rank LIMIT ?',
         [expression, candidateLimit],
+      );
+      final seenEntries = <String>{};
+      final rows = [...exactRows, ...fuzzyRows].where(
+        (row) => seenEntries.add('${row['entry_id']}'),
       );
       for (final row in rows) {
         final title = (row['title'] as String).toLowerCase();
