@@ -236,8 +236,8 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
   Future<void> _convert() async {
     if (_busy) return;
     final model = ref.read(modelManagerProvider).loadedModel;
-    if (model == null) {
-      setState(() => _error = 'ابتدا مدل Qwen آفلاین را بارگذاری کنید.');
+    if (_cues.isNotEmpty && model == null) {
+      setState(() => _error = 'برای ترجمه زیرنویس، Qwen آفلاین را آماده کنید.');
       return;
     }
     await _player.pause();
@@ -255,7 +255,7 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
               widget.video.file,
               ref.read(sherpaVoiceProvider),
               engine,
-              model.family,
+              model?.family,
               settings,
               cancelled: () => _cancel || !mounted,
               progress: (i) {
