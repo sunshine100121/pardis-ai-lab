@@ -5,7 +5,9 @@ on:
       - pala/integrated-m01-m06-tablet-2026-11-23
     paths:
       - .github/workflows/pala-r16-vosk-stt.yml
-      - lib/data/storage/model_storage.dart
+      - lib/data/storage/download_manager.dart
+      - lib/features/voice/vosk_official_download.dart
+      - lib/features/voice/voice_models_provider.dart
       - lib/features/voice/voice_engine_selection.dart
       - lib/features/voice/vosk_local_models.dart
       - lib/features/voice/voice_models.dart
@@ -34,10 +36,10 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Format touched files (ephemeral runner)
         run: |
-          dart format lib/data/storage/model_storage.dart lib/features/voice/voice_engine_selection.dart lib/features/voice/vosk_local_models.dart lib/features/voice/voice_models.dart lib/features/voice/voice_settings.dart test/pala_r16_vosk_download_test.dart test/voice_engine_selection_test.dart test/vosk_local_models_test.dart
+          dart format lib/data/storage/download_manager.dart lib/features/voice/vosk_official_download.dart lib/features/voice/voice_models_provider.dart lib/features/voice/voice_engine_selection.dart lib/features/voice/vosk_local_models.dart lib/features/voice/voice_models.dart lib/features/voice/voice_settings.dart test/pala_r16_vosk_download_test.dart test/voice_engine_selection_test.dart test/vosk_local_models_test.dart
       - name: Analyze STT changes
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/data/storage/model_storage.dart lib/features/voice/voice_engine_selection.dart lib/features/voice/vosk_local_models.dart lib/features/voice/voice_models.dart lib/features/voice/voice_settings.dart test/pala_r16_vosk_download_test.dart test/voice_engine_selection_test.dart test/vosk_local_models_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/data/storage/download_manager.dart lib/features/voice/vosk_official_download.dart lib/features/voice/voice_models_provider.dart lib/features/voice/voice_engine_selection.dart lib/features/voice/vosk_local_models.dart lib/features/voice/voice_models.dart lib/features/voice/voice_settings.dart test/pala_r16_vosk_download_test.dart test/voice_engine_selection_test.dart test/vosk_local_models_test.dart
       - name: Test official Vosk ZIP, persisted IDs, UI and existing voice routes
         run: |
           flutter test --concurrency=1 test/pala_r16_vosk_download_test.dart test/vosk_local_models_test.dart test/voice_engine_selection_test.dart test/voice_settings_test.dart test/persian_voice_routing_test.dart test/voice_pipeline_test.dart
