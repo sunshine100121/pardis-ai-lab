@@ -258,11 +258,11 @@ class ZimIndexedProjectSearch {
       void anchor(RegExp pattern, List<String> words) {
         if (pattern.hasMatch(subject)) anchors.addAll(words);
       }
-      anchor(RegExp(r'شمعدانی|\\bgeranium\\b|\\bpelargonium\\b'), ['شمعدانی', 'geranium', 'pelargonium']);
-      anchor(RegExp(r'انجیر|\\bfig\\b'), ['انجیر', 'fig', 'figs']);
-      anchor(RegExp(r'مریخ|\\bmars\\b'), ['مریخ', 'mars']);
-      anchor(RegExp(r'گردو|\\bwalnut\\b'), ['گردو', 'walnut']);
-      anchor(RegExp(r'بادام|\\balmond\\b'), ['بادام', 'almond']);
+      anchor(RegExp(r'شمعدانی|\bgeranium\b|\bpelargonium\b'), ['شمعدانی', 'geranium', 'pelargonium']);
+      anchor(RegExp(r'انجیر|\bfig\b'), ['انجیر', 'fig', 'figs']);
+      anchor(RegExp(r'مریخ|\bmars\b'), ['مریخ', 'mars']);
+      anchor(RegExp(r'گردو|\bwalnut\b'), ['گردو', 'walnut']);
+      anchor(RegExp(r'بادام|\balmond\b'), ['بادام', 'almond']);
       final seen = <String>{};
       final candidates = <({SearchResult source, int coverage, int field, bool subjectMatch, bool exactTitle})>[];
       for (final result in [...original, ...translated]) {
