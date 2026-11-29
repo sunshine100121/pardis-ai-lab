@@ -18,7 +18,7 @@ void main() {
   test('R07 excerpt contains evidence late on an indexed page, not unrelated introduction', () {
     final page = '${List.filled(2200, 'x').join()} بازگشت دریمی به شارژ در این بخش ثبت شده است.';
     final excerpt = FolderLibrary.pdfEvidenceExcerpt(page, 'بازگشت دریمی شارژ');
-    expect(excerpt, contains('Dreame return charging'));
+    expect(excerpt, contains('بازگشت دریمی به شارژ'));
     expect(excerpt.length, lessThanOrEqualTo(1500));
     expect(excerpt, isNot(equals(page.substring(0, 1500))));
   });
@@ -56,7 +56,7 @@ void main() {
     );
     expect(report.sources, isNotEmpty);
     expect(report.sources.first.title, contains('صفحه 2'));
-    expect(report.sources.first.pageText, contains('بازگشت دریمی به شارژ'));
+    expect(report.sources.first.pageText, contains('Dreame return charging'));
     expect(report.sources.first.url,
         'pala-knowledge://${FolderLibrary.sourceId(named)}?page=2');
     expect(folder.opens - before, 1);
