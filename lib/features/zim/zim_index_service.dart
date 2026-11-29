@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
 
@@ -23,6 +24,7 @@ class ZimIndexService {
     required String uri,
     required bool Function() allowed,
     void Function(int cursor, int total, int skipped)? onProgress,
+    void Function(Map<String, int> diagnostics)? onDiagnostics,
     int entriesPerBatch = 16,
   }) async {
     if (_running) throw StateError('نمایه‌سازی دیگری در حال اجراست');
@@ -33,6 +35,19 @@ class ZimIndexService {
     }
     _running = true;
     _stop = false;
+    final totalClock = Stopwatch()..start();
+    final rssStartBytes = ProcessInfo.currentRss;
+    var peakObservedRssBytes = rssStartBytes;
+    var sourceOpens = 0, batches = 0;
+    final durations = <String, int>{
+      'preflightUs': 0,
+      'readerExtractUs': 0,
+      'revalidateCommitUs': 0,
+    };
+    void observeRss() {
+      final rss = ProcessInfo.currentRss;
+      if (rss > peakObservedRssBytes) peakObservedRssBytes = rss;
+    }
     Database? db;
     ZimContentBatches? retainedReader;
     try {
@@ -104,6 +119,8 @@ class ZimIndexService {
         openSource: (path) async {
           if (!allowed() || _stop) throw StateError('محدوده منابع تغییر کرد');
           final source = await library.access.open(path);
+          sourceOpens++;
+          observeRss();
           try {
             if (await source.length() != size ||
                 !allowed() || _stop) {
@@ -127,9 +144,20 @@ class ZimIndexService {
           hasStorageHeadroom: storage.hasHeadroom,
           openSource: library.access.open,
           retainedReader: retainedReader,
+          onStage: (phase, elapsed) {
+            final key = switch (phase) {
+              'preflight' => 'preflightUs',
+              'reader_extract' => 'readerExtractUs',
+              'revalidate_commit' => 'revalidateCommitUs',
+              _ => null,
+            };
+            if (key != null) durations[key] = durations[key]! + elapsed;
+          },
           cancelled: () => _stop,
           limit: entriesPerBatch,
         );
+        batches++;
+        observeRss();
         onProgress?.call(result.cursor, result.total, result.skipped);
         if (result.cancelled || result.cursor >= result.total) break;
         await Future<void>.delayed(Duration.zero);
@@ -144,8 +172,27 @@ class ZimIndexService {
       try {
         await retainedReader?.close();
       } finally {
-        db?.close();
-        _running = false;
+        try {
+          db?.close();
+        } finally {
+          observeRss();
+          totalClock.stop();
+          _running = false;
+          // An optional, privacy-safe performance snapshot. RSS is sampled
+          // process-wide (not peak memory attributable to this job) and may
+          // reflect other Dart/Android work; no thermal metric is invented.
+          // A diagnostic listener must never interfere with cleanup.
+          try {
+            onDiagnostics?.call(Map<String, int>.unmodifiable({
+              ...durations,
+              'totalElapsedUs': totalClock.elapsedMicroseconds,
+              'sourceOpens': sourceOpens,
+              'batches': batches,
+              'rssStartBytes': rssStartBytes,
+              'rssMaxObservedBytes': peakObservedRssBytes,
+            }));
+          } catch (_) {}
+        }
       }
     }
   }
