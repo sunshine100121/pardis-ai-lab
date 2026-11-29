@@ -19,6 +19,7 @@ class ZimIndexStep {
     required Future<bool> Function() hasStorageHeadroom,
     Future<ZimSource> Function(String)? openSource,
     ZimContentBatches? retainedReader,
+    void Function(String stage, int elapsedMicros)? onStage,
     bool Function()? cancelled,
     int limit = 16,
   }) async {
@@ -26,6 +27,7 @@ class ZimIndexStep {
       if (!allowed()) throw StateError('منبع خارج از محدوده پروژه است');
     }
 
+    final verifyClock = Stopwatch()..start();
     checkScope();
     if (size < 0 || modified < 0)
       throw ArgumentError('Invalid source metadata');
@@ -38,6 +40,8 @@ class ZimIndexStep {
     if (!await sourceUnchanged())
       throw StateError('مشخصات منبع تغییر کرده است');
     checkScope();
+    verifyClock.stop();
+    onStage?.call('preflight', verifyClock.elapsedMicroseconds);
     // R13: the owner-triggered service may keep one verified reader across
     // several bounded batches. A stand-alone step still owns and closes its
     // reader as before. Each batch independently checks scope, file version
@@ -72,11 +76,15 @@ class ZimIndexStep {
       if (before != null && before.total != reader.archive.entryCount) {
         throw StateError('تعداد مدخل‌های منبع تغییر کرده است');
       }
+      final extractClock = Stopwatch()..start();
       final batch = await reader.read(
         cursor: cursor,
         limit: limit,
         cancelled: cancelled,
       );
+      extractClock.stop();
+      onStage?.call('reader_extract', extractClock.elapsedMicroseconds);
+      final commitClock = Stopwatch()..start();
       checkScope();
       if (!await sourceUnchanged())
         throw StateError('مشخصات منبع تغییر کرده است');
@@ -93,6 +101,8 @@ class ZimIndexStep {
           allowed: allowed,
         );
       }
+      commitClock.stop();
+      onStage?.call('revalidate_commit', commitClock.elapsedMicroseconds);
       final progress = index.progress(id, fingerprint);
       return (
         cursor: progress?.cursor ?? cursor,
