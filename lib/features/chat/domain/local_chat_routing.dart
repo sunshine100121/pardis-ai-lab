@@ -43,7 +43,10 @@ class LocalChatRouting {
   }
 
   static bool _persianGreeting(String q) {
-    final plain = q.replaceAll(RegExp(r'[.!?,،؟؛:]+'), ' ').trim();
+    final plain = q
+        .replaceAll(RegExp(r'[.!?,،؟؛:]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     return RegExp(
       r'^(?:سلام|درود|صبح بخیر|روز بخیر|عصر بخیر|شب بخیر|'
       r'خوبی|حالت چطوره|خسته نباشی|ممنون|متشکرم|مرسی|سپاس|'
