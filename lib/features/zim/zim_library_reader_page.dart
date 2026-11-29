@@ -5,6 +5,8 @@ import 'package:html/parser.dart' as html;
 import '../knowledge/folder_library.dart';
 import 'zim_archive.dart';
 import 'zim_library_reader.dart';
+import 'zim_video_page.dart';
+import 'zim_video_selection.dart';
 
 /// R14: owner-opened encyclopedia reading, never asks or starts Qwen.
 /// Text/links/images always come from the same permitted local SAF archive.
@@ -32,6 +34,8 @@ class _ZimLibraryReaderPageState
   final _history = <int>[];
   int _nextOffset = 0;
   bool _hasMore = false, _working = true, _searching = false;
+  double _fontScale = 1.0;
+  bool _showImages = true;
   final _query = TextEditingController();
   final _scroll = ScrollController();
 
@@ -239,6 +243,50 @@ class _ZimLibraryReaderPageState
     await _saveProgress();
   }
 
+  Future<void> _playLocalMovie(
+    ZimReaderArticle page,
+    ZimVideoCandidate candidate,
+  ) async {
+    if (_reader == null || _working) return;
+    setState(() => _working = true);
+    var transferred = false;
+    // The chosen video is copied only after a deliberate tap, and deleted
+    // when the player exits or if authorization changes during extraction.
+    try {
+      if (!await _authorized()) throw StateError('Source changed');
+      final video = await _reader!.openVideo(page, candidate,
+          cancelled: () => !mounted);
+      if (video == null) {
+        if (mounted) setState(() => _problem =
+            'این فیلم داخل دانشنامه پیدا نشد یا حجم آن پشتیبانی نمی‌شود.');
+        return;
+      }
+      try {
+        if (!mounted || !await _authorized()) {
+          throw StateError('Source changed');
+        }
+        transferred = true;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => ZimMovieScreen(
+            video: video,
+            title: candidate.caption,
+            identity: '${_identity ?? ''}|${page.entry.index}|'
+                '${candidate.reference}|${video.revision}',
+          )),
+        );
+      } finally {
+        if (!transferred && await video.file.exists()) {
+          await video.file.delete();
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _problem =
+          'پخش فیلم محلی ممکن نشد. مجوز فایل یا قالب ویدئو را بررسی کنید.');
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
   Widget _articleContent(ZimReaderArticle page) {
     final document = html.parse(page.html);
     final paragraphs = document.querySelectorAll('h1,h2,h3,p,li,blockquote')
@@ -253,17 +301,40 @@ class _ZimLibraryReaderPageState
             padding: const EdgeInsets.only(bottom: 10),
             child: SelectableText(block.text.trim(),
               textDirection: Directionality.of(context),
-              style: block.localName?.startsWith('h') == true
+              style: (block.localName?.startsWith('h') == true
                   ? Theme.of(context).textTheme.titleMedium
-                  : Theme.of(context).textTheme.bodyLarge),
+                  : Theme.of(context).textTheme.bodyLarge)
+                ?.copyWith(fontSize: (block.localName?.startsWith('h') == true
+                    ? 19.0 : 16.0) * _fontScale,
+                  height: 1.7)),
           ),
-        for (final image in page.images.entries)
+        if (_showImages) for (final image in page.images.entries)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Image.memory(image.value, fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) =>
                     const Text('این تصویر محلی قابل نمایش نیست.')),
           ),
+        if (page.videos.isNotEmpty) ...[
+          const Divider(),
+          Text('فیلم‌های داخل این دانشنامه',
+              style: Theme.of(context).textTheme.titleMedium),
+          const Text('ویدئو از همین ZIM خوانده می‌شود و نیازی به اینترنت ندارد.'),
+          for (final video in page.videos)
+            ListTile(
+              key: ValueKey('local-movie-${video.reference}'),
+              leading: const Icon(Icons.play_circle_outline),
+              title: Text(video.caption),
+              subtitle: Text(video.subtitleReference == null
+                  ? 'زیرنویس آماده ندارد'
+                  : 'دارای مسیر زیرنویس محلی (اعتبار هنگام پخش بررسی می‌شود)'),
+              onTap: _working ? null : () => _playLocalMovie(page, video),
+            ),
+        ] else if (page.referencedVideoCount > 0) ...[
+          const Divider(),
+          const Text('در این مقاله پیوند ویدئو دیده شد، اما فیلم داخلی '
+              'قابل‌تأییدی در ZIM پیدا نشد؛ ممکن است فقط لینک آنلاین باشد.'),
+        ],
         if (page.links.isNotEmpty) ...[
           const Divider(),
           Text('پیوندهای داخل دانشنامه',
@@ -298,6 +369,25 @@ class _ZimLibraryReaderPageState
             onPressed: _backArticle,
           ),
           actions: [
+            if (article != null) ...[
+              IconButton(
+                tooltip: _showImages ? 'پنهان‌کردن تصاویر' : 'نمایش تصاویر',
+                icon: Icon(_showImages
+                    ? Icons.image_outlined : Icons.hide_image_outlined),
+                onPressed: () => setState(() => _showImages = !_showImages),
+              ),
+              PopupMenuButton<double>(
+                tooltip: 'اندازه نوشته',
+                icon: const Icon(Icons.text_fields),
+                onSelected: (scale) => setState(() => _fontScale = scale),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 0.9, child: Text('نوشته کوچک')),
+                  PopupMenuItem(value: 1.0, child: Text('نوشته معمولی')),
+                  PopupMenuItem(value: 1.2, child: Text('نوشته بزرگ')),
+                  PopupMenuItem(value: 1.4, child: Text('نوشته خیلی بزرگ')),
+                ],
+              ),
+            ],
             if (article != null)
               IconButton(
                 tooltip: 'نشانک',
