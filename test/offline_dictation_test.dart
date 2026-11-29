@@ -128,6 +128,9 @@ void main() {
       messenger.setMockMethodCallHandler(OfflineDictation.channel, (
         call,
       ) async {
+if (call.method == 'capabilities') {
+          return <String, Object>{'androidOfflineAvailable': true};
+        }
         if (call.method == 'listen') {
           throw PlatformException(code: 'offline_unavailable');
         }
@@ -139,7 +142,7 @@ void main() {
       expect(container.read(voiceProvider).listening, false);
       expect(
         container.read(voiceProvider).error,
-        contains('No network recognizer was started'),
+        contains('تشخیص گفتار آفلاین'),
       );
       expect(generalCalls, isEmpty);
       container.dispose();
@@ -156,6 +159,9 @@ void main() {
         call,
       ) async {
         calls.add(call);
+if (call.method == 'capabilities') {
+          return <String, Object>{'androidOfflineAvailable': true};
+        }
         if (call.method == 'listen') {
           throw PlatformException(code: 'error_permission');
         }
@@ -165,7 +171,7 @@ void main() {
       await container.read(voiceProvider.notifier).listen(onText: (_) {});
       expect(
         container.read(voiceProvider).error,
-        contains('Microphone permission'),
+        contains('مجوز میکروفون'),
       );
       expect(calls.where((c) => c.method == 'listen'), hasLength(1));
       container.dispose();
@@ -179,10 +185,17 @@ void main() {
       await dictation.dispose();
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final pending = Completer<void>();
+      final started = Completer<void>();
       messenger.setMockMethodCallHandler(OfflineDictation.channel, (
         call,
       ) async {
-        if (call.method == 'listen') await pending.future;
+        if (call.method == 'capabilities') {
+          return <String, Object>{'androidOfflineAvailable': true};
+        }
+        if (call.method == 'listen') {
+          started.complete();
+          await pending.future;
+        }
         if (call.method == 'cancel' && !pending.isCompleted) {
           pending.completeError(PlatformException(code: 'cancelled'));
         }
@@ -192,7 +205,7 @@ void main() {
       final listening = container
           .read(voiceProvider.notifier)
           .listen(onText: (_) {});
-      await Future<void>.delayed(Duration.zero);
+      await started.future;
       container.dispose();
       await listening;
     },
