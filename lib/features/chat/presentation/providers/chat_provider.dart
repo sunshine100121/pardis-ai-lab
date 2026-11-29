@@ -2133,7 +2133,7 @@ class ChatNotifier extends _ChatBase
               'directSourceSearchMs',
               () async => route.exclusive
                   ? await localKnowledge.library.searchDetailed(
-                      input,
+                      route.pdfQuery ?? input,
                       sourceIds: localScope,
                     )
                   : _projectId == null
@@ -2170,23 +2170,31 @@ class ChatNotifier extends _ChatBase
         if (!scopeChanged && !route.exclusive) ...t.sources,
       ];
       if (route.exclusive) {
-        // A user asking for ONLY one named archive must not receive passages
-        // from other archives, indexed PDFs, recall or web results.
+        // R07: an exact named PDF stays within its own verified page
+        // citations; a ZIM request continues using its existing guard.
         final allowedId = route.sourceIds?.singleOrNull;
+        final namedPdf = route.requestedFile?.toLowerCase().endsWith('.pdf') == true;
         t.sources = allowedId == null
             ? <SearchResult>[]
             : t.sources.where((source) {
+                if (namedPdf) {
+                  final uri = Uri.tryParse(source.url);
+                  return uri != null &&
+                      uri.scheme == 'pala-knowledge' &&
+                      uri.host == allowedId &&
+                      uri.queryParameters['page'] != null &&
+                      local.sources.any((trusted) => trusted.url == source.url);
+                }
                 if (!source.url.startsWith('zim://')) return false;
                 final uri = Uri.tryParse(source.url);
-                // A title-only lookup is allowed when it came from the
-                // same already-filtered local library, even before indexing.
                 return uri?.queryParameters['source'] == allowedId ||
                     local.sources.any((trusted) => trusted.url == source.url);
               }).toList();
         if (t.sources.isEmpty) {
           t.offlineRefusal = route.missingOrAmbiguous
-              ? 'این دانشنامه در منابع مجاز و فعال به‌صورت یکتا پیدا نشد. '
-                    'هیچ منبع دیگری جایگزین نمی‌کنم.'
+              ? 'فایل مشخص‌شده در منابع فعال و مجاز به‌صورت یکتا پیدا نشد؛ منبع دیگری جایگزین نمی‌کنم.'
+              : namedPdf
+              ? 'از PDF انتخاب‌شده صفحه‌ای با متن قابل‌استناد برای این پرسش پیدا نشد. ممکن است صفحه تصویری یا نیازمند OCR باشد؛ شماره صفحه یا شاهدی حدس نمی‌زنم.'
               : 'از دانشنامه درخواستی متن مرتبط و قابل‌استناد بازیابی نشد. '
                     'وضعیت نمایه متن آن دانشنامه را در پوشه دانش بررسی کنید. '
                     'از دانش مدل یا منابع دیگر پاسخی حدس نمی‌زنم.';
