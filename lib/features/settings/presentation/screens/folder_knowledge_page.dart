@@ -12,6 +12,7 @@ import '../../../knowledge/offline_knowledge.dart';
 import '../../../knowledge/knowledge_read_status.dart';
 import '../../../zim/zim_index_service.dart';
 import '../../../zim/zim_index_storage.dart';
+import '../../../zim/zim_index_overview.dart';
 
 class FolderKnowledgePage extends ConsumerStatefulWidget {
   const FolderKnowledgePage({super.key});
@@ -23,6 +24,9 @@ class FolderKnowledgePage extends ConsumerStatefulWidget {
 class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
   Map<String, dynamic> _data = {'files': <dynamic>[]};
   int _bytes = 0;
+  Map<String, ZimIndexOverviewItem> _overview = {};
+  String? _indexingUri;
+  ZimIndexOverviewItem? _workingProgress;
   bool _busy = false;
   String? _error;
   String? _indexMessage;
@@ -44,6 +48,8 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
       _busy = true;
       _error = null;
       _indexMessage = null;
+      _indexingUri = uri;
+      _workingProgress = null;
     });
     try {
       final storage = await ref.read(zimIndexStorageProvider.future);
@@ -89,11 +95,16 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
         uri: uri,
         allowed: () => mounted,
         onProgress: (cursor, total, skipped) {
-          if (mounted)
-            setState(
-              () => _indexMessage =
-                  'نمایه‌سازی: $cursor از $total مدخل؛ موارد ردشده: $skipped',
-            );
+          if (mounted) {
+            setState(() {
+              _workingProgress = ZimIndexOverviewItem(
+                ZimIndexStage.paused,
+                cursor: cursor, total: total, skipped: skipped,
+              );
+              _indexMessage =
+                  'نمایه‌سازی: $cursor از $total مدخل؛ موارد ردشده: $skipped';
+            });
+          }
         },
       );
       if (mounted)
@@ -112,7 +123,14 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
         );
     } finally {
       _indexService = null;
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        await _load();
+        setState(() {
+          _indexingUri = null;
+          _workingProgress = null;
+          _busy = false;
+        });
+      }
     }
   }
 
@@ -216,6 +234,8 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
     final library = ref.read(folderLibraryProvider);
     final value = await library.state();
     final bytes = await library.indexBytes();
+    final storage = await ref.read(zimIndexStorageProvider.future);
+    final overview = await ZimIndexOverview.read(library, storage);
     final raw = (await SharedPreferences.getInstance()).getString(
       FolderLibrary.diagnosticsKey,
     );
@@ -223,6 +243,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
       setState(() {
         _data = value;
         _bytes = bytes;
+        _overview = overview;
         _checks = raw == null ? [] : jsonDecode(raw) as List;
       });
   }
@@ -345,6 +366,15 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
             'نمایه‌سازی متن دانشنامه با انتخاب شما انجام می‌شود و فایل اصلی را کپی نمی‌کند. سقف فضای پایگاه انتخابی است؛ ممکن است نمایه ناتمام بماند یا برخی مقاله‌ها رد شوند.',
           ),
           for (final f in files)
+            Builder(builder: (context) {
+              final isZim = (f['name'] as String).toLowerCase().endsWith('.zim');
+              final id = FolderLibrary.sourceId(f['uri'] as String);
+              final progress = _indexingUri == f['uri'] && _workingProgress != null
+                  ? _workingProgress!
+                  : _overview[id] ?? ZimIndexOverview.notStarted;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             SwitchListTile(
               title: Text(f['name'] as String),
               secondary: (f['name'] as String).toLowerCase().endsWith('.zim')
@@ -383,6 +413,52 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                       await _load();
                     },
             ),
+            if (isZim)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: 16, end: 16, bottom: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (progress.completed)
+                          const Icon(Icons.check_circle, color: Colors.green,
+                              size: 20, key: ValueKey('zim-index-complete'))
+                        else if (_indexingUri == f['uri'])
+                          const Icon(Icons.sync, size: 20)
+                        else
+                          const Icon(Icons.info_outline, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _indexingUri == f['uri']
+                                ? 'در حال نمایه‌سازی'
+                                : progress.label,
+                          ),
+                        ),
+                        Text('${progress.percent}٪',
+                            key: ValueKey('zim-index-percent-$id')),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      key: ValueKey('zim-index-progress-$id'),
+                      value: progress.total <= 0 ? 0
+                          : progress.cursor / progress.total,
+                    ),
+                    if (progress.total > 0)
+                      Text(
+                        '${progress.cursor} از ${progress.total} مدخل · '
+                        'ردشده: ${progress.skipped}',
+                      ),
+                  ],
+                ),
+              ),
+                ],
+              );
+            }),
           ExpansionTile(
             title: const Text('پیشرفته'),
             children: [
