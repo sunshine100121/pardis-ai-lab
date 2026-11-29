@@ -75,17 +75,35 @@ abstract final class ZimVideoRuntime {
     bool Function()? cancelled,
     void Function(int done, int total)? progress,
   }) async {
+    return translateCueBatch(
+      captions,
+      (text) => translateToPersian(
+        text, engine, modelFamily, settings, cancelled: cancelled,
+      ),
+      cancelled: cancelled,
+      progress: progress,
+    );
+  }
+
+  /// Pure fail-closed batch transformation used by local Qwen translation.
+  /// Never returns a partial caption file on cancellation or failed output.
+  static Future<List<ZimSubtitleCue>> translateCueBatch(
+    List<ZimSubtitleCue> captions,
+    Future<String?> Function(String text) translate, {
+    bool Function()? cancelled,
+    void Function(int done, int total)? progress,
+  }) async {
+    if (captions.isEmpty) return const [];
     final result = <ZimSubtitleCue>[];
     for (var i = 0; i < captions.length; i++) {
-      if (cancelled?.call() == true) break;
+      if (cancelled?.call() == true) {
+        throw StateError('ترجمه متوقف شد؛ زیرنویس ناقص ذخیره نشد.');
+      }
       final cue = captions[i];
-      final fa = await translateToPersian(
-        cue.text,
-        engine,
-        modelFamily,
-        settings,
-        cancelled: cancelled,
-      );
+      final fa = await translate(cue.text);
+      if (cancelled?.call() == true) {
+        throw StateError('ترجمه متوقف شد؛ زیرنویس ناقص ذخیره نشد.');
+      }
       if (fa == null || fa.trim().isEmpty) {
         throw StateError(
           'ترجمه بخش ${i + 1} کامل نشد؛ زیرنویس ناقص ذخیره نشد.',
@@ -94,7 +112,7 @@ abstract final class ZimVideoRuntime {
       result.add(ZimSubtitleCue(cue.start, cue.end, fa.trim()));
       progress?.call(i + 1, captions.length);
     }
-    return result;
+    return List.unmodifiable(result);
   }
 
   /// Uses the already-installed local Whisper/Parakeet speech pack.
@@ -170,7 +188,10 @@ abstract final class ZimVideoRuntime {
           progress?.call(index + 1);
         }
       }
-      return cues;
+      if (cancelled?.call() == true) {
+        throw StateError('پردازش گفتار متوقف شد؛ زیرنویس ناقص ذخیره نشد.');
+      }
+      return List.unmodifiable(cues);
     } finally {
       if (wav != null && await wav.exists()) await wav.delete();
     }
