@@ -64,77 +64,178 @@ final _androidPersianSttStatusProvider = FutureProvider<Map<String, dynamic>>((
 
 /// Settings › Voice: the on-device voice switch, its two downloads
 /// (Whisper listening, Kokoro speaking) and the Kokoro speaker.
-class NaturalVoiceSettings extends ConsumerWidget {
+/// R20: a shallow, accessible voice hub. There is no migration or
+/// mutation on entry: saved STT, Gyro, model and chat preferences remain.
+class NaturalVoiceSettings extends ConsumerStatefulWidget {
   const NaturalVoiceSettings({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NaturalVoiceSettings> createState() =>
+      _NaturalVoiceSettingsState();
+}
+
+enum _VoiceSubview { home, stt, tts, conversation, advanced }
+
+class _NaturalVoiceSettingsState extends ConsumerState<NaturalVoiceSettings> {
+  _VoiceSubview _page = _VoiceSubview.home;
+
+  void _go(_VoiceSubview next) => setState(() => _page = next);
+
+  Widget _entry(String key, IconData icon, String title, String subtitle,
+      _VoiceSubview to) {
+    return ListTile(
+      key: Key(key),
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_left),
+      onTap: () => _go(to),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider);
-    final n = ref.read(settingsProvider.notifier);
-    final packs = ref.watch(voiceModelsProvider);
     final persian = voiceLanguage(s.localeCode) == 'fa';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const ConversationModelTile(),
-        const _SpokenLengthTile(),
-        const _ReadingSpeedTile(),
-        SettingsSwitchRow(
-          key: const Key('natural-voice'),
-          secondary: const Icon(Icons.graphic_eq),
-          title: Text(context.l10n.naturalVoiceTitle),
-          subtitle: Text(
-            (context.isDesktop
-                ? context.l10n.naturalVoiceHintPc
-                : context.l10n.naturalVoiceHint),
-          ),
-          value: s.naturalVoice,
-          onChanged: (v) => n.update(s.copyWith(naturalVoice: v)),
-        ),
-        if (persian) ...[
-          const _PersianEngines(),
-          const _AndroidPersianSttModel(),
-          const _VoskDownloadRow(),
-          const _UserVoskModelsTile(),
-          const _ImportedSherpaModels(PersianSherpaKind.stt),
-          const _PersianTtsEngines(),
-          const _ImportedSherpaModels(PersianSherpaKind.tts),
-          const _VoiceDownloadRow(),
-        ],
-        if (s.naturalVoice) ...[
-          if (naturalVoiceSpeaks(voiceLanguage(s.localeCode)))
-            const _ReadingVoiceTile(),
-          if (!persian) const _VoiceDownloadRow(),
-          // Offered once the voice pack is in, or while Parakeet is.
-          if (!persian &&
-              (packs.of(VoiceModels.listening).status ==
-                      VoicePackStatus.ready ||
-                  packs.of(VoiceModels.parakeet).status !=
-                      VoicePackStatus.missing))
-            const _ListeningModelTile(),
-          if (naturalVoiceSpeaks(voiceLanguage(s.localeCode)) &&
-              packs.canSpeakWith(s.readingVoice))
-            const _VoicePicker(),
-          SettingsSwitchRow(
-            key: const Key('talk-over'),
-            secondary: const Icon(Icons.record_voice_over_outlined),
-            title: Text(context.l10n.talkOverTitle),
-            subtitle: Text(
-              (context.isDesktop
-                  ? context.l10n.talkOverHintPc
-                  : context.l10n.talkOverHint),
+    final chosen = ref.watch(_userSttChoiceProvider).asData?.value;
+    final vosk = ref.watch(voiceModelsProvider)
+        .of(VoiceModels.voskPersian).status == VoicePackStatus.ready;
+    final stt = chosen ?? s.listeningModel;
+    final sttLabel = stt.startsWith('stt:') ? 'مدل واردشده' :
+        stt == 'vosk-fa' ? 'Vosk فارسی' :
+        stt == 'whisper-fa' ? 'Whisper' :
+        stt == 'android-local' ? 'Android آفلاین' :
+        stt.isEmpty ? 'هنوز انتخاب نشده' : stt;
+    final androidReady = ref.watch(_androidPersianSttStatusProvider)
+            .asData?.value['androidOfflineAvailable'] == true;
+    final whisper = ref.watch(voiceModelsProvider)
+        .of(VoiceModels.listening).status == VoicePackStatus.ready;
+    final sttReady = chosen != null
+        ? ((ref.watch(_userVoskModelsProvider).asData?.value ??
+                const <VoskLocalModel>[]).any((m) => m.selectionId == chosen) ||
+            (ref.watch(_shenavaProvider).asData?.value ??
+                const <PersianSherpaModel>[]).any((m) => m.selectionId == chosen))
+        : PersianSttPolicy.ready(setting: s.listeningModel,
+            androidReady: androidReady, whisperReady: whisper,
+            voskReady: vosk);
+    final title = switch (_page) {
+      _VoiceSubview.home => 'صدا و گفتار',
+      _VoiceSubview.stt => 'شنیدن صدای من',
+      _VoiceSubview.tts => 'صدای پاسخ',
+      _VoiceSubview.conversation => 'مکالمه صوتی',
+      _VoiceSubview.advanced => 'پیشرفته',
+    };
+
+    return Directionality(
+      textDirection: persian ? TextDirection.rtl :
+          Directionality.of(context),
+      child: Column(
+        key: const Key('r20-voice-root'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            if (_page != _VoiceSubview.home)
+              IconButton(
+                key: const Key('r20-voice-back'),
+                tooltip: 'بازگشت به صدا و گفتار',
+                icon: const Icon(Icons.arrow_forward),
+                onPressed: () => _go(_VoiceSubview.home),
+              ),
+            Expanded(child: Text(title,
+                style: Theme.of(context).textTheme.titleLarge)),
+          ]),
+          if (_page == _VoiceSubview.home) ...[
+            _entry('r20-open-stt', Icons.mic_outlined, 'شنیدن صدای من',
+                '$sttLabel · ${sttReady ? "آماده" : "نیازمند بررسی"}',
+                _VoiceSubview.stt),
+            _entry('r20-open-tts', Icons.record_voice_over_outlined,
+                'صدای پاسخ', 'موتور و صدای فارسی فعلی حفظ می‌شوند',
+                _VoiceSubview.tts),
+            _entry('r20-open-conversation', Icons.forum_outlined,
+                'مکالمه صوتی', 'یک لمس، پایان خودکار گفتار و پاسخ صوتی',
+                _VoiceSubview.conversation),
+            const Divider(),
+            _entry('r20-open-advanced', Icons.tune_outlined,
+                'پیشرفته', 'مدل‌ها، دانلود، آزمایش دقیق و عیب‌یابی',
+                _VoiceSubview.advanced),
+          ],
+          if (_page == _VoiceSubview.stt) ...[
+            if (persian) ...[
+              _PersianEngines(showDiagnosticTest: false),
+              if (!sttReady)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('موتور انتخاب‌شده آماده نیست. برای نصب یا بررسی '
+                      'فایل مدل، بخش پیشرفته را باز کنید.'),
+                ),
+              const _PersianSttTest(advanced: false),
+            ] else ...[
+              const _ListeningModelTile(),
+            ],
+          ],
+          if (_page == _VoiceSubview.tts) ...[
+            if (persian) const _PersianTtsEngines()
+            else ...[
+              const _ReadingVoiceTile(),
+              const _VoicePicker(),
+            ],
+            const _ReadingSpeedTile(),
+          ],
+          if (_page == _VoiceSubview.conversation) ...[
+            const ConversationModelTile(),
+            const _SpokenLengthTile(),
+            SettingsSwitchRow(
+              key: const Key('natural-voice'),
+              secondary: const Icon(Icons.graphic_eq),
+              title: Text(context.l10n.naturalVoiceTitle),
+              subtitle: Text(context.l10n.naturalVoiceHint),
+              value: s.naturalVoice,
+              onChanged: (v) => ref.read(settingsProvider.notifier)
+                  .update(s.copyWith(naturalVoice: v)),
             ),
-            value: s.talkOver,
-            onChanged: (v) => n.update(s.copyWith(talkOver: v)),
-          ),
+            if (s.naturalVoice)
+              SettingsSwitchRow(
+                key: const Key('talk-over'),
+                secondary: const Icon(Icons.record_voice_over_outlined),
+                title: Text(context.l10n.talkOverTitle),
+                subtitle: Text(context.l10n.talkOverHint),
+                value: s.talkOver,
+                onChanged: (v) => ref.read(settingsProvider.notifier)
+                    .update(s.copyWith(talkOver: v)),
+              ),
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('در مکالمه، با یک لمس شنیدن آغاز می‌شود و پس از '
+                  'پایان گفتار پاسخ به‌صورت خودکار پخش می‌شود. '
+                  'برای قطع پاسخ از دکمه توقف خود مکالمه استفاده کنید.'),
+            ),
+          ],
+          if (_page == _VoiceSubview.advanced) ...[
+            const Padding(padding: EdgeInsets.all(12),
+              child: Text('مدیریت تخصصی مدل‌ها و آزمایش‌های دقیق. '
+                  'هیچ فایلی بدون انتخاب شما دانلود نمی‌شود.')),
+            if (persian) ...[
+              const _AndroidPersianSttModel(),
+              const _VoskDownloadRow(),
+              const _UserVoskModelsTile(),
+              const _ImportedSherpaModels(PersianSherpaKind.stt),
+              const _ImportedSherpaModels(PersianSherpaKind.tts),
+              const _VoiceDownloadRow(),
+              const _PersianSttTest(advanced: true),
+            ] else ...[
+              const _VoiceDownloadRow(),
+              const _ListeningModelTile(),
+            ],
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
 class _PersianEngines extends ConsumerWidget {
-  const _PersianEngines();
+  const _PersianEngines({this.showDiagnosticTest = true});
+  final bool showDiagnosticTest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -229,7 +330,7 @@ class _PersianEngines extends ConsumerWidget {
             ],
           ),
           const Text('شنیدن و خواندن گفتار، انتخاب‌ها و موتورهای مستقل دارند.'),
-          const _PersianSttTest(),
+          if (showDiagnosticTest) const _PersianSttTest(advanced: true),
         ],
       ),
     );
@@ -237,7 +338,8 @@ class _PersianEngines extends ConsumerWidget {
 }
 
 class _PersianSttTest extends ConsumerStatefulWidget {
-  const _PersianSttTest();
+  const _PersianSttTest({this.advanced = true});
+  final bool advanced;
 
   @override
   ConsumerState<_PersianSttTest> createState() => _PersianSttTestState();
@@ -296,10 +398,10 @@ class _PersianSttTestState extends ConsumerState<_PersianSttTest> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'آزمون دقت فارسی — جمله مرجع را بگویید؛ متن ارسالی به Qwen ساخته نمی‌شود.',
-        ),
-        TextField(
+        Text(widget.advanced
+            ? 'آزمون دقت فارسی — جمله مرجع را بگویید؛ متن به Qwen ارسال نمی‌شود.'
+            : 'آزمایش شنیدن: جمله‌ای بگویید و متن تشخیص‌داده‌شده را ببینید.'),
+        if (widget.advanced) TextField(
           key: const Key('persian-stt-reference'),
           controller: _reference,
           decoration: const InputDecoration(
