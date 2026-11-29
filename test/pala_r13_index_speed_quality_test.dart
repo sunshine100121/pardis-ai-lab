@@ -49,7 +49,7 @@ void main() {
     );
     optimizedTimer.stop();
     // ignore: avoid_print
-    print('R13 OPTIMIZED INDEX BUILD: \${optimizedTimer.elapsedMilliseconds}ms, SAF opens=\$count');
+    print('R13 OPTIMIZED INDEX BUILD: ${optimizedTimer.elapsedMilliseconds}ms, SAF opens=$count');
     expect(first.cancelled, false);
     expect(first.cursor, first.total);
     expect(count, 1, reason: 'One SAF open for entire owner-started run');
