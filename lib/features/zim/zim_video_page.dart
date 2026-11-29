@@ -265,7 +265,7 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
           : await ZimVideoRuntime.translateCaptions(
               _cues,
               engine,
-              model.family,
+              model!.family,
               settings,
               cancelled: () => _cancel || !mounted,
               progress: (i, _) {
