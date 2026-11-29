@@ -5,6 +5,7 @@ on:
       - pala/integrated-m01-m06-tablet-2026-11-23
     paths:
       - .github/workflows/pala-r17-offline-ptt-gyro.yml
+      - lib/features/chat/presentation/providers/chat_provider.dart
       - lib/features/voice/conversation_screen.dart
       - lib/features/voice/conversation_voice_policy.dart
       - test/pala_r17_voice_ptt_test.dart
@@ -30,13 +31,13 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Format touched source in ephemeral runner
         run: |
-          dart format lib/features/voice/conversation_screen.dart lib/features/voice/conversation_voice_policy.dart test/pala_r17_voice_ptt_test.dart test/pala_r17_gyro_tts_test.dart
+          dart format lib/features/chat/presentation/providers/chat_provider.dart lib/features/voice/conversation_screen.dart lib/features/voice/conversation_voice_policy.dart test/pala_r17_voice_ptt_test.dart test/pala_r17_gyro_tts_test.dart
       - name: Analyze conversation and mic session
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/voice/conversation_screen.dart lib/features/voice/conversation_voice_policy.dart test/pala_r17_voice_ptt_test.dart test/pala_r17_gyro_tts_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/chat/presentation/providers/chat_provider.dart lib/features/voice/conversation_screen.dart lib/features/voice/conversation_voice_policy.dart test/pala_r17_voice_ptt_test.dart test/pala_r17_gyro_tts_test.dart
       - name: Verify complete voice and conversation regressions
         run: |
-          flutter test --concurrency=1 test/pala_r17_voice_ptt_test.dart test/pala_r17_gyro_tts_test.dart test/conversation_voice_policy_test.dart test/conversation_model_test.dart test/conversation_answers_test.dart test/voice_settings_test.dart test/voice_engine_selection_test.dart test/pala_r16_offline_stt_session_test.dart test/persian_voice_routing_test.dart
+          flutter test --concurrency=1 test/pala_r17_voice_ptt_test.dart test/pala_r17_gyro_tts_test.dart test/conversation_voice_policy_test.dart test/conversation_model_test.dart test/conversation_answers_test.dart test/voice_settings_test.dart test/voice_engine_selection_test.dart test/pala_r16_offline_stt_session_test.dart test/persian_voice_routing_test.dart test/offline_local_chat_test.dart test/local_chat_routing_test.dart
       - name: Verify source only
         run: |
           git diff --exit-code -- pubspec.yaml pubspec.lock
