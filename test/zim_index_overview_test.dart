@@ -5,8 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'package:ondevice_llm/features/knowledge/folder_library.dart';
-import 'package:ondevice_llm/features/zim/zim_content_index.dart';
-import 'package:ondevice_llm/features/zim/zim_content_batches.dart';
 import 'package:ondevice_llm/features/zim/zim_index_overview.dart';
 import 'package:ondevice_llm/features/zim/zim_index_service.dart';
 import 'package:ondevice_llm/features/zim/zim_index_storage.dart';
@@ -41,9 +39,6 @@ void main() {
       uri: 'garden.zim',
       allowed: () => true,
       entriesPerBatch: 1,
-      onProgress: (cursor, total, skipped) {
-        // Deliberately stop after the first durable commit.
-      },
     ); // fully indexes the small fixture
     values = await ZimIndexOverview.read(library, storage);
     expect(values[id]!.stage, ZimIndexStage.completed);
