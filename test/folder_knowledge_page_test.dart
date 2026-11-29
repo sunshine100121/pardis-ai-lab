@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
@@ -81,7 +82,20 @@ void main() {
       return (dir: dir, library: library, storage: storage);
     });
     if (setup == null) throw StateError('R11 fixture did not start');
-    addTearDown(() => setup.dir.delete(recursive: true));
+    // The real Android path_provider plugin is absent in flutter_test.
+    // PdfOcrModels.ready() uses it, even though this test indexes ZIM only.
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getApplicationSupportDirectory') {
+        return setup.dir.path;
+      }
+      throw PlatformException(code: 'unsupported-test-method');
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      return setup.dir.delete(recursive: true);
+    });
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
