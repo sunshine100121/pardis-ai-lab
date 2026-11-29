@@ -1,0 +1,39 @@
+name: PALA R20 simple Persian voice settings (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r20-voice-ux.yml
+      - lib/features/voice/voice_settings.dart
+      - test/voice_settings_test.dart
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Verify protected offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Enforce locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format touched files on disposable runner
+        run: dart format lib/features/voice/voice_settings.dart test/voice_settings_test.dart
+      - name: Analyze voice UX
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/voice/voice_settings.dart test/voice_settings_test.dart
+      - name: Exercise RTL navigation and existing voice preferences
+        run: |
+          flutter test --concurrency=1 test/voice_settings_test.dart test/reading_voice_settings_test.dart test/pala_r17_gyro_tts_test.dart test/voice_engine_selection_test.dart test/conversation_voice_policy_test.dart
+      - name: Source only
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R20_SOURCE_CI=PASS; APK_BUILT=NO; TABLET_UX=NOT_VERIFIED'
