@@ -6,6 +6,12 @@ on:
       - pala/integrated-m01-m06-tablet-2026-11-23
     paths:
       - .github/workflows/pala-r11-r12-targeted.yml
+      - lib/features/settings/presentation/screens/folder_knowledge_page.dart
+      - lib/features/zim/zim_index_overview.dart
+      - lib/features/zim/zim_index_job_coordinator.dart
+      - test/folder_knowledge_page_test.dart
+      - test/zim_index_overview_test.dart
+      - test/zim_index_job_coordinator_test.dart
   workflow_dispatch:
 
 permissions:
