@@ -66,7 +66,7 @@ class ConversationFinalGate {
 
   bool accept(int epoch, String transcript) {
     if (!isCurrent(epoch) || _delivered) return false;
-    if (transcript.trim().isEmpty) return false;
+    // Even an empty final is terminal: the UI can show a retry message.
     _delivered = true;
     return true;
   }
