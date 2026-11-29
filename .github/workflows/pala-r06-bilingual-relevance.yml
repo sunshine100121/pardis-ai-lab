@@ -1,0 +1,48 @@
+name: PALA R06 bilingual sources and local pictures (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r06-bilingual-relevance.yml
+      - lib/features/zim/zim_query_translation.dart
+      - lib/features/zim/zim_indexed_project_search.dart
+      - lib/features/zim/zim_image_selection.dart
+      - test/zim_query_translation_test.dart
+      - test/zim_image_selection_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pala-r06-source
+  cancel-in-progress: false
+jobs:
+  bilingual-relevance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Preserve offline runtime baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Resolve frozen dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format only edited files in ephemeral runner
+        run: |
+          dart format lib/features/zim/zim_query_translation.dart lib/features/zim/zim_indexed_project_search.dart lib/features/zim/zim_image_selection.dart test/zim_query_translation_test.dart test/zim_image_selection_test.dart
+      - name: Analyze edited source
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_query_translation.dart lib/features/zim/zim_indexed_project_search.dart lib/features/zim/zim_image_selection.dart test/zim_query_translation_test.dart test/zim_image_selection_test.dart
+      - name: Test bilingual retrieval, citation and image selection
+        run: |
+          flutter test --concurrency=1 test/zim_query_translation_test.dart test/zim_image_selection_test.dart test/zim_indexed_project_search_test.dart
+      - name: Check no runtime or dependency changes
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R06_SOURCE_ONLY=PASS; APK_BUILT=NO; TABLET_NOT_VERIFIED'
