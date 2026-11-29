@@ -50,6 +50,30 @@ void main() {
     });
   });
 
+  test('R06 Persian subjects select matching English photos, never unrelated ones', () {
+    final result = ZimImageSelection.fromArticleHtml('''
+      <article>
+        <img src="I/mars-planet.jpg" alt="Mars planet surface">
+        <img src="I/geranium-winter.jpg" alt="Geranium winter frost protection">
+        <img src="I/site-logo.png" alt="Website logo">
+        <img src="I/fig-tree.jpg" alt="Fig tree and fruit">
+      </article>
+    ''', 'محافظت از شمعدانی در زمستان');
+    expect(result.foundCount, 4);
+    expect(result.candidates.map((c) => c.reference), ['I/geranium-winter.jpg']);
+    final fig = ZimImageSelection.fromArticleHtml('''
+      <img src="I/mars-planet.jpg" alt="Mars planet">
+      <img src="I/fig-tree.jpg" alt="Fig tree">
+    ''', 'انجیر');
+    expect(fig.candidates.map((c) => c.reference), ['I/fig-tree.jpg']);
+    final missing = ZimImageSelection.fromArticleHtml(
+      '<img src="I/mars-planet.jpg" alt="Mars planet">',
+      'شمعدانی',
+    );
+    expect(missing.foundCount, 1);
+    expect(missing.candidates, isEmpty);
+  });
+
   test('missing pictures produce an empty gallery, not an invented image', () {
     final result = ZimImageSelection.fromArticleHtml(
       '<p>متن مربوط به بیماری درخت گلابی</p>',
