@@ -9,6 +9,7 @@ import '../chat/domain/conversation_workspace.dart';
 import '../chat/presentation/providers/chat_provider.dart';
 import '../zim/zim_source.dart';
 import 'folder_library.dart';
+import 'approved_pdf_citation.dart';
 
 /// R07: directly open the real cited page of an owner-approved PDF from SAF.
 /// No network, copy of the whole document, or new Android permission.
