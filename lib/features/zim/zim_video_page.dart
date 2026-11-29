@@ -125,7 +125,7 @@ class _ZimInlineVideosState extends ConsumerState<ZimInlineVideos> {
           '${widget.url}|${candidate.reference}';
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => _ZimMovieScreen(
+          builder: (_) => ZimMovieScreen(
             video: video!,
             title: candidate.caption,
             identity: '$identity|${video!.revision}',
@@ -181,8 +181,8 @@ class _ZimInlineVideosState extends ConsumerState<ZimInlineVideos> {
 }
 
 /// The player owns its scratch copy, which is deleted after native disposal.
-class _ZimMovieScreen extends ConsumerStatefulWidget {
-  const _ZimMovieScreen({
+class ZimMovieScreen extends ConsumerStatefulWidget {
+  const ZimMovieScreen({
     required this.video,
     required this.title,
     required this.identity,
@@ -190,10 +190,10 @@ class _ZimMovieScreen extends ConsumerStatefulWidget {
   final ZimPlayableVideo video;
   final String title, identity;
   @override
-  ConsumerState<_ZimMovieScreen> createState() => _ZimMovieScreenState();
+  ConsumerState<ZimMovieScreen> createState() => ZimMovieScreenState();
 }
 
-class _ZimMovieScreenState extends ConsumerState<_ZimMovieScreen> {
+class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
   late final VideoPlayerController _player;
   late final Future<void> _ready;
   late List<ZimSubtitleCue> _cues;
