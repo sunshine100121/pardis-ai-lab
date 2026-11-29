@@ -50,6 +50,49 @@ abstract final class ZimVideoSelection {
         : null;
   }
 
+  /// Metadata-only classification. No remote media is ever fetched.
+  /// Count only clearly video-related external URLs rather than ordinary
+  /// links inside encyclopedic articles.
+  static int onlineVideoReferenceCount(String articleHtml) {
+    final text = articleHtml.length <= maxArticleHtml
+        ? articleHtml
+        : articleHtml.substring(0, maxArticleHtml);
+    final document = html_parser.parse(text);
+    final found = <String>{};
+    bool external(String? value, {bool explicitPlayer = false}) {
+      final raw = (value ?? '').trim();
+      if (raw.isEmpty) return false;
+      final uri = Uri.tryParse(raw.startsWith('//') ? 'https:$raw' : raw);
+      if (uri == null ||
+          (uri.scheme != 'http' && uri.scheme != 'https')) return false;
+      if (explicitPlayer || _videoExt.hasMatch(uri.path)) {
+        found.add(uri.toString());
+        return true;
+      }
+      return false;
+    }
+    for (final node in document.querySelectorAll('video[src],source[src]')) {
+      external(node.attributes['src'], explicitPlayer: true);
+    }
+    for (final node in document.querySelectorAll('iframe[src]')) {
+      final src = node.attributes['src'];
+      final link = Uri.tryParse(src?.startsWith('//') == true
+          ? 'https:$src' : src ?? '');
+      if (link != null &&
+          (link.scheme == 'https' || link.scheme == 'http') &&
+          (link.host.contains('youtube.com') ||
+              link.host.contains('youtu.be') ||
+              link.host.contains('vimeo.com') ||
+              _videoExt.hasMatch(link.path))) {
+        external(src, explicitPlayer: true);
+      }
+    }
+    for (final node in document.querySelectorAll('a[href]')) {
+      external(node.attributes['href']);
+    }
+    return found.length;
+  }
+
   /// Never reads or downloads the media itself.
   static List<ZimVideoCandidate> fromArticleHtml(String html) {
     final limited = html.length <= maxArticleHtml
