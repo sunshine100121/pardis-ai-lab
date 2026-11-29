@@ -3,10 +3,8 @@ import 'dart:async';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../knowledge/folder_library.dart';
+import 'zim_content_batches.dart';
 import 'zim_content_index.dart';
-import 'zim_content_batches.dart';
-import 'zim_source.dart';
-import 'zim_content_batches.dart';
 import 'zim_index_step.dart';
 import 'zim_index_storage.dart';
 
