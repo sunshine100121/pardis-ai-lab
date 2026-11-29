@@ -1,13 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/providers/shared_providers.dart';
@@ -20,6 +16,7 @@ import '../settings/presentation/providers/settings_provider.dart';
 import '../voice/voice_service.dart';
 import 'zim_local_video.dart';
 import 'zim_subtitles.dart';
+import 'zim_caption_cache.dart';
 import 'zim_video_runtime.dart';
 import 'zim_video_selection.dart';
 
@@ -221,33 +218,20 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
     }
   }
 
-  Future<File> _captionFile() async {
-    final hash = sha256.convert(utf8.encode(widget.identity));
-    final home = await getApplicationSupportDirectory();
-    return File(p.join(home.path, 'pala-zim-captions', '$hash.srt'));
-  }
-
   Future<void> _loadCache() async {
-    try {
-      final file = await _captionFile();
-      if (!await file.exists() ||
-          await file.length() > ZimSubtitles.maxCaptionCharacters)
-        return;
-      final captions = ZimSubtitles.parse(await file.readAsString());
-      if (mounted && captions.isNotEmpty) {
-        setState(() {
-          _cues = captions;
-          _translated = true;
-        });
-      }
-    } catch (_) {
-      /* A cache miss never blocks playback. */
+    final cues = await ZimCaptionCache.read(widget.identity);
+    if (mounted && cues.isNotEmpty) {
+      setState(() {
+        _cues = cues;
+        _translated = true;
+      });
     }
   }
 
   bool get _persian =>
       _translated ||
-      widget.video.subtitleLanguage?.toLowerCase().startsWith('fa') == true;
+      (_cues.isNotEmpty &&
+          widget.video.subtitleLanguage?.toLowerCase().startsWith('fa') == true);
 
   Future<void> _convert() async {
     if (_busy) return;
@@ -294,9 +278,8 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
       } else if (captions.isEmpty) {
         setState(() => _error = 'گفتار معتبری تشخیص داده نشد.');
       } else {
-        final file = await _captionFile();
-        await file.parent.create(recursive: true);
-        await file.writeAsString(ZimSubtitles.srt(captions), flush: true);
+        await ZimCaptionCache.saveAtomic(widget.identity, captions,
+          cancelled: () => _cancel || !mounted);
         if (mounted)
           setState(() {
             _cues = captions;
