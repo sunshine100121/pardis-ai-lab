@@ -876,18 +876,19 @@ class ChatNotifier extends _ChatBase
       }
       if (t.directTime) {
         final kind = LiveTimeAnswer.intent(t.input);
-        final knowledge = ref.read(offlineKnowledgeProvider);
-        final result = kind == null
-            ? await knowledge.sensorCurrentValue(
-                t.input,
-                permitted: _projectId == null,
-              )
+        // Device clock requires neither HA, Qwen, filesystem nor web.
+        // Never instantiate the knowledge provider for a clock answer.
+        final result = kind != null && kind != LiveTimeKind.sensorUpdate
+            ? LiveTimeAnswer.deviceForQuestion(kind, t.input)
             : kind == LiveTimeKind.sensorUpdate
-            ? await knowledge.sensorLastUpdate(
+            ? await ref.read(offlineKnowledgeProvider).sensorLastUpdate(
                 t.input,
                 permitted: _projectId == null,
               )
-            : LiveTimeAnswer.device(kind);
+            : await ref.read(offlineKnowledgeProvider).sensorCurrentValue(
+                t.input,
+                permitted: _projectId == null,
+              );
         // Application-only result: no Qwen token, no encyclopedia,
         // no web judge, no remote service and no invented citation.
         // The sensor path reads only one approved entity with a GET.
