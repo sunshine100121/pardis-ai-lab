@@ -222,7 +222,7 @@ class FolderLibrary {
         if (text.trim().isEmpty) continue;
         pagesWithText++;
         if (questionTerms.isEmpty) continue;
-        final normalized = normalize(text);
+        final normalized = text.toLowerCase().replaceAll('ي', 'ی').replaceAll('ك', 'ک');
         final score = questionTerms.where(normalized.contains).length;
         if (score == 0) continue;
         final first = questionTerms
@@ -417,7 +417,7 @@ class FolderLibrary {
     if (text.length <= maxChars) return text;
     final normalized = normalize(text);
     final tokens = normalize(query)
-        .split(RegExp(r'[^\\p{L}\\p{N}]+', unicode: true))
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
         .where((term) => term.length > 2)
         .toSet();
     var position = -1;
