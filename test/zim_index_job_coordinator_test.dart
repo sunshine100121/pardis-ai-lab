@@ -44,6 +44,12 @@ void main() {
     expect(job.cursor, job.total);
     expect(job.total, greaterThan(0));
     expect(job.message, contains('تکمیل شد'));
+    // R13: real owner-facing status contains timing, not private source text.
+    expect(job.message, contains('زمان:'));
+    expect(job.message, contains('بازکردن فایل: 1 بار'));
+    expect(job.lastDiagnostics?['sourceOpens'], 1);
+    expect(job.lastDiagnostics?['totalElapsedUs'], greaterThan(0));
+    expect(job.lastDiagnostics?.keys, isNot(contains('uri')));
     final state = await ZimIndexOverview.read(library, storage);
     expect(state[FolderLibrary.sourceId('garden.zim')]!.completed, isTrue);
   });
