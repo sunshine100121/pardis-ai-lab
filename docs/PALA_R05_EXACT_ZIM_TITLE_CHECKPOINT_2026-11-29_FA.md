@@ -20,7 +20,8 @@
 - Commit گردش‌کار: ea119c5a7398683f17ecd913dce1c8a56818dd8c
 - اصلاح گردش‌کار برای fetch-depth:0: 07f60450ccb538b06221f771ddf2e5f9f1d458b3
 - اجرای CI اولیه 46277588676: FAIL قبل از آزمون به دلیل تاریخچه Git ناقص (fatal: bad object baseline).
-- اجرای اصلاح‌شده CI 46277655306: بررسی نتیجه لازم است؛ تا قبل از دریافت conclusion نباید PASS اعلام شود.
+- اجرای اصلاح‌شده CI 46277655306: SUCCESS روی Commit 07f60450؛ ۶ آزمون PASS، صفر FAIL؛ بررسی خط مبنا، وابستگی‌ها، Dart format روی Runner، Flutter analyze و تست‌های ZIM همگی PASS. https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46277655306
+- SOURCE=PASS / TARGETED_TESTS=PASS / APK_BUILT=NO / REAL_TABLET=NOT_VERIFIED.
 
 ## محدودیت پذیرش
 این اصلاح روی indexed retrieval است؛ اگر عنوان در SQLite index وجود نداشته باشد یا هنوز نمایه نشده باشد، وجود مقاله در ZIM واقعی با این آزمون اثبات نمی‌شود. گشودن مقاله و صحت همان آرشیو روی تبلت و مسیر fallback عنوان غیرنمایه‌شده NOT_VERIFIED است. این Checkpoint پذیرش نهایی کل R05 نیست.
