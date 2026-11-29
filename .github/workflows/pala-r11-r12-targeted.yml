@@ -1,5 +1,5 @@
 name: PALA R11/R12 targeted index status and lifecycle (NO APK)
-# R11 widget harness now uses tester.runAsync for real index batches.
+# R11 widget fixture fully executes filesystem setup under tester.runAsync.
 on:
   push:
     branches:
