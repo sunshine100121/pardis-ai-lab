@@ -63,6 +63,43 @@ void main() {
     expect(folder.bytes[named], isNotEmpty);
   });
 
+  test('R07 cited page opens exact PDF handle and rejects stale, revoked and unauthorized sources', () async {
+    SharedPreferences.setMockInitialValues({});
+    final doc = pw.Document()
+      ..addPage(pw.Page(build: (_) => pw.Text('Verified original PDF page.')));
+    final folder = TestFolder()
+      ..add('Owner_Manual.pdf', Uint8List.fromList(await doc.save()))
+      ..add('Unrelated.pdf', Uint8List.fromList(await doc.save()));
+    final library = FolderLibrary(access: folder);
+    await library.refresh();
+    final citation = 'pala-knowledge://${FolderLibrary.sourceId('Owner_Manual.pdf')}?page=1';
+    final before = folder.opens;
+    final handle = await library.openCitedPdfPage(
+      citation, allowSource: (uri) => uri == 'Owner_Manual.pdf',
+    );
+    expect(handle, isNotNull);
+    expect(handle!.title, 'Owner_Manual.pdf');
+    expect(await handle.source.length(), folder.bytes['Owner_Manual.pdf']!.length);
+    expect(folder.opens, before + 1);
+    await handle.source.close();
+    expect(await library.openCitedPdfPage(
+      citation, allowSource: (_) => false,
+    ), isNull);
+    expect(await library.openCitedPdfPage(
+      'pala-knowledge://${FolderLibrary.sourceId('Unrelated.pdf')}?page=1',
+      allowSource: (uri) => uri == 'Owner_Manual.pdf',
+    ), isNull);
+    expect(await library.openCitedPdfPage(
+      'pala-knowledge://${FolderLibrary.sourceId('Owner_Manual.pdf')}?page=0',
+    ), isNull);
+    folder.files = folder.files.map((f) => f.name == 'Owner_Manual.pdf'
+        ? (uri: f.uri, name: f.name, size: f.size, modified: f.modified + 1)
+        : f).toList();
+    expect(await library.openCitedPdfPage(citation), isNull);
+    folder.revoked = true;
+    expect(() => library.openCitedPdfPage(citation), throwsStateError);
+  });
+
   test('R07 image-only PDF cannot generate a false page citation', () async {
     SharedPreferences.setMockInitialValues({});
     final directory = await Directory.systemTemp.createTemp('pala-r07-image-');
