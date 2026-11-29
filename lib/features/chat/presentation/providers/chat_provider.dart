@@ -2321,8 +2321,9 @@ class ChatNotifier extends _ChatBase
           specialistCollection: current.collection,
           maxResults: 16,
         );
-        t.offlineRead ??= <String, dynamic>{};
-        t.offlineRead!['projectScope'] = <String, dynamic>{
+        // Only a real offline-read result owns a `checks` list. Never
+        // synthesize one on a model-only greeting or history question.
+        if (t.offlineRead != null) t.offlineRead!['projectScope'] = <String, dynamic>{
           'mode': 'project_only',
           'selectedLocalSources': current.sourceIds.length,
           'authorizedCollections': <String>{
