@@ -224,8 +224,12 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
     }
     _indexJob.addListener(_onIndexJobChanged);
     _load();
+    // OCR is optional. An unavailable storage plugin or OCR directory must
+    // not break the knowledge page or conceal the ZIM index status.
     PdfOcrModels.ready().then((ready) {
       if (mounted) setState(() => _ocrReady = ready);
+    }).catchError((Object _) {
+      if (mounted) setState(() => _ocrReady = false);
     });
   }
 
