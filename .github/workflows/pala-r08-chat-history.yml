@@ -1,0 +1,44 @@
+name: PALA R08 same chat history recovery (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r08-chat-history.yml
+      - lib/features/chat/domain/chat_history_recall.dart
+      - lib/features/chat/domain/local_chat_routing.dart
+      - lib/features/chat/presentation/providers/chat_provider.dart
+      - test/pala_r08_conversation_history_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  same-chat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Check unchanged offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format on disposable runner
+        run: |
+          dart format lib/features/chat/domain/chat_history_recall.dart lib/features/chat/domain/local_chat_routing.dart lib/features/chat/presentation/providers/chat_provider.dart test/pala_r08_conversation_history_test.dart
+      - name: Analyze limited edits
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/chat/domain/chat_history_recall.dart lib/features/chat/domain/local_chat_routing.dart lib/features/chat/presentation/providers/chat_provider.dart test/pala_r08_conversation_history_test.dart
+      - name: Verify same-chat persistence, project boundary and source routing
+        run: |
+          flutter test --concurrency=1 test/pala_r08_conversation_history_test.dart test/local_chat_routing_test.dart test/memory_history_scan_test.dart
+      - name: Verify no dependency or APK changes
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R08_SOURCE_ONLY=PASS; APK_BUILT=NO; TABLET=NOT_VERIFIED'
