@@ -380,7 +380,7 @@ class _ZimLibraryReaderPageState
               (paragraphs[i].localName?.startsWith('h') == true
                   ? Theme.of(context).textTheme.titleMedium
                   : Theme.of(context).textTheme.bodyLarge)
-                ?.copyWith(fontSize: (block.localName?.startsWith('h') == true
+                ?.copyWith(fontSize: (paragraphs[i].localName?.startsWith('h') == true
                     ? 19.0 : 16.0) * _fontScale,
                   height: 1.7)),
           ),
