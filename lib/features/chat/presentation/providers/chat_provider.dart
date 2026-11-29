@@ -1118,6 +1118,17 @@ class ChatNotifier extends _ChatBase
           'به سرویس خارجی ارسال نشد. لطفاً از Qwen محلی استفاده کنید.';
       return null;
     }
+    // R17: A localOnly conversation is offline end-to-end, not merely
+    // local inference. Suppress search and web tools for this turn only,
+    // without changing the owner's saved settings.
+    if (t.localOnly) {
+      settings = settings.copyWith(
+        webMode: WebMode.off,
+        toolWeb: false,
+        researchLoop: false,
+        remoteWebResearch: false,
+      );
+    }
     // Native tools can call their own web transport. Do not offer those
     // tools in consent-required mode; all eligible requests must pass the
     // web pipeline's per-turn gate. Secret-bearing chats stay local.
@@ -1298,6 +1309,7 @@ class ChatNotifier extends _ChatBase
     final settings = t.settings!;
     final remoteBrain = t.remoteBrain;
     final webAllowed =
+        !t.localOnly &&
         settings.webSearchEnabled &&
         (!settings.usesRemote || settings.remoteWebResearch);
     // Under Auto, early follow-up recall must not access the network
@@ -1462,6 +1474,7 @@ class ChatNotifier extends _ChatBase
     final model = t.model!;
     final remoteBrain = t.remoteBrain;
     final webAllowed =
+        !t.localOnly &&
         settings.webSearchEnabled &&
         (!settings.usesRemote || settings.remoteWebResearch);
     final user = asked.user;
