@@ -314,6 +314,43 @@ class ZimArchive {
     return at.redirect == null ? at : null;
   }
 
+  /// R14: bounded title-prefix lookup, no content scan and no Qwen call.
+  /// Searches the archive's title-ordered list in C/A namespaces only.
+  Future<List<ZimEntry>> titlesStartingWith(
+    String prefix, {
+    int limit = 30,
+  }) => _run(() async {
+    final query = prefix.trim();
+    if (query.length < 2 || query.length > 120 || limit < 1 ||
+        limit > 50) return <ZimEntry>[];
+    final result = <ZimEntry>[];
+    for (final ns in const ['C', 'A']) {
+      final wanted = utf8.encode('$ns$query');
+      var low = 0, high = _titleCount;
+      while (low < high) {
+        final mid = (low + high) >> 1;
+        final e = await _entryByTitleIndex(mid);
+        final candidate = utf8.encode('${e.namespace}${e.title}');
+        if (_compare(candidate, wanted) < 0) {
+          low = mid + 1;
+        } else {
+          high = mid;
+        }
+      }
+      for (var i = low; i < _titleCount && result.length < limit; i++) {
+        final entry = await _entryByTitleIndex(i);
+        final bytes = utf8.encode('${entry.namespace}${entry.title}');
+        if (bytes.length < wanted.length ||
+            _compare(bytes.sublist(0, wanted.length), wanted) != 0) {
+          break;
+        }
+        if (entry.isArticle || entry.redirect != null) result.add(entry);
+      }
+      if (result.length >= limit) break;
+    }
+    return result;
+  });
+
   /// R14: follow a local HTML href inside this archive only; never resolve
   /// http(s), content:// or file:// links. The source article supplies the
   /// namespace and relative path and redirects remain bounded.
