@@ -50,6 +50,7 @@ SparseZimSource persianZim({
   bool duplicateGardenTitle = false,
   bool illustrated = false,
   bool linkedArticles = false,
+  bool embeddedMovie = false,
   String archive = 'دانشنامهٔ فارسی آزمون',
 }) {
   final entries = <Map<String, dynamic>>[
@@ -111,6 +112,35 @@ SparseZimSource persianZim({
       '</body>', '<a href="Mars">مقاله سیاره</a></body>',
     );
   }
+  if (embeddedMovie) {
+    final article = entries.firstWhere((e) => e['url'] == 'Behbahan');
+    article['text'] = (article['text'] as String).replaceFirst(
+      '</body>',
+      '<video title="فیلم آموزشی داخلی"><source src="../I/demo.mp4" '
+      'type="video/mp4"><track src="../I/demo.fa.vtt" srclang="fa">'
+      '</video><a href="https://example.org/remote.mp4">فیلم آنلاین</a>'
+      '</body>',
+    );
+    entries.addAll([
+      {
+        'ns': 'I', 'url': 'demo.mp4', 'title': 'demo movie',
+        'video': true,
+        // Test-only bytes: prove bounded read/copy, NOT real decoder playback.
+        'bytes': Uint8List.fromList([
+          0,0,0,24,0x66,0x74,0x79,0x70,0x69,0x73,0x6f,0x6d,
+          0,0,2,0,0x69,0x73,0x6f,0x6d,0x6d,0x70,0x34,0x32,
+        ]),
+      },
+      {
+        'ns': 'I', 'url': 'demo.fa.vtt', 'title': 'Persian captions',
+        'caption': true,
+        'bytes': Uint8List.fromList(utf8.encode(
+          'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nسلام\n')),
+      },
+    ]);
+    entries.sort((a, b) =>
+      '${a['ns']}${a['url']}'.compareTo('${b['ns']}${b['url']}'));
+  }
   if (embeddedIndex) {
     entries.add({
       'ns': 'X',
@@ -164,7 +194,8 @@ SparseZimSource persianZim({
     blobs.add(
       entry['ns'] == 'X'
           ? numbers(order, 4)
-          : entry['image'] == true
+          : (entry['image'] == true || entry['video'] == true ||
+              entry['caption'] == true)
           ? entry['bytes'] as Uint8List
           : Uint8List.fromList(utf8.encode(entry['text'] as String)),
     );
@@ -189,6 +220,10 @@ SparseZimSource persianZim({
           ? 0xffff
           : entry['image'] == true
           ? 2
+          : entry['video'] == true
+          ? 3
+          : entry['caption'] == true
+          ? 4
           : entry['ns'] == 'C'
           ? 0
           : 1,
@@ -216,7 +251,7 @@ SparseZimSource persianZim({
     );
   }
   final mime = Uint8List.fromList(
-    utf8.encode('text/html\x00text/plain\x00image/png\x00\x00'),
+    utf8.encode('text/html\x00text/plain\x00image/png\x00video/mp4\x00text/vtt\x00\x00'),
   );
   final pieces = <int, Uint8List>{80: mime};
   var pos = 80 + mime.length;
