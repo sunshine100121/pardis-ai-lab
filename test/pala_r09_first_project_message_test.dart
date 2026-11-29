@@ -42,7 +42,7 @@ void main() {
     final id = c.read(conversationWorkspaceProvider).projects.single.id;
     final chat = c.read(chatProvider.notifier);
     chat.newChat(projectId: id);
-    const question = 'برای باغبانی آزمایشی چه پیشنهادی داری؟';
+    const question = 'از دانش خودت درباره باغبانی آزمایشی یک جمله بگو.';
     await chat.send(question);
     final current = c.read(chatProvider);
     expect(current.error, isNull);
