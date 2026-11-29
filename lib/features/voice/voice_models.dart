@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
 
 import '../../data/storage/model_storage.dart';
+import 'vosk_local_models.dart';
 
 /// One pinned, hash-checked download of the on-device voice.
 class VoiceFile {
@@ -236,6 +237,18 @@ class VoiceModels {
   static Future<void> unpack(VoicePack pack) async {
     final target = pack.unpackTo;
     if (target == null) return;
+    if (pack.id == voskPersian.id) {
+      final dir = await ModelStorage.modelsDir();
+      final zip = await ModelStorage.modelFile(pack.files.single.fileName);
+      await VoskLocalModels.installOfficialZip(
+        zip,
+        target: Directory(p.join(dir.path, target)),
+        expectedSha256: pack.files.single.sha256,
+      );
+      // Keep the verified ZIP, which the owner may already have downloaded.
+      // It can be reused; no duplicate download or forced reimport.
+      return;
+    }
     final dir = await ModelStorage.modelsDir();
     final archive = (await ModelStorage.modelFile(pack.files.single.fileName))
         .path;
