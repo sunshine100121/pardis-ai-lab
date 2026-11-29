@@ -91,7 +91,24 @@ void main() {
         child: const MaterialApp(home: FolderKnowledgePage()),
       ),
     );
+    // The page's SQLite/SAF read is async real IO; pumpAndSettle only
+    // waits for scheduled frames, not for external OS futures.
+    for (var attempt = 0; attempt < 30; attempt++) {
+      await tester.pump();
+      if (find.text('100٪').evaluate().isNotEmpty) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+    }
     await tester.pumpAndSettle();
+    if (find.text('100٪').evaluate().isEmpty) {
+      final labels = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((w) => w.data ?? '')
+          .where((t) => t.contains('نمایه') || t.contains('٪'))
+          .toList();
+      debugPrint('R11 UI diagnostic labels: $labels');
+    }
     expect(find.text('100٪'), findsOneWidget);
     expect(find.byKey(const ValueKey('zim-index-complete')), findsOneWidget);
     expect(find.textContaining('پیمایش تکمیل شده'), findsOneWidget);
