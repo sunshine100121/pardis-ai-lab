@@ -1,0 +1,37 @@
+name: PALA R19 guarded backup and offline dictation targeted regression (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - docs/PALA_R19_BACKUP_STT_FOCUSED_2026-11-30.trigger
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Verify protected baseline and frozen dependencies
+        run: |
+          set -euo pipefail
+          python3 scripts/check_offline_baseline.py
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Prepare generated database code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Analyze changed files
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/backup/local_backup_service.dart test/data_safety_test.dart test/offline_dictation_test.dart
+      - name: Verify encrypted backup and offline speech failures
+        run: flutter test --concurrency=1 test/data_safety_test.dart test/local_backup_service_test.dart test/offline_upgrade_compatibility_test.dart test/offline_dictation_test.dart
+      - name: No APK or device mutation
+        run: echo 'R19_FOCUSED_TESTS=PASS; SIGNED_APK=NO; TABLET=UNCHANGED; R19_FULL_GATE=BLOCKED'
