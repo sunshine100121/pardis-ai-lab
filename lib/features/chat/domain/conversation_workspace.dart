@@ -324,6 +324,27 @@ class ConversationWorkspaceNotifier extends Notifier<ConversationWorkspace> {
     );
   });
 
+  /// R09: a chat created directly inside a project has no earlier scope.
+  /// Never create a transfer boundary after its first user message.
+  /// Reject existing/reassigned IDs so this path cannot bypass isolation.
+  Future<void> enrollNewProjectChat(String chatId, String projectId) =>
+      _change((s) {
+        if (chatId.trim().isEmpty ||
+            !s.projects.any((p) => p.id == projectId)) {
+          throw StateError('New chat project is unavailable.');
+        }
+        if (s.memberships.containsKey(chatId) ||
+            s.scopeStarts.containsKey(chatId)) {
+          throw StateError('Existing chat must use guarded project transfer.');
+        }
+        return ConversationWorkspace(
+          projects: s.projects,
+          memberships: {...s.memberships, chatId: projectId},
+          states: s.states,
+          scopeStarts: s.scopeStarts,
+        );
+      });
+
   Future<void> assign(Iterable<String> ids, String? projectId) => _change((s) {
     if (projectId != null && !s.projects.any((p) => p.id == projectId)) {
       throw StateError('Project no longer exists.');
