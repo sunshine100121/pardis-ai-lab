@@ -95,9 +95,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ادامه مطالعه:'), findsOneWidget);
     expect(find.text('بهرام (سیاره)'), findsWidgets);
-    expect(access.opened.every((source) => source.closed == false), true);
+    expect(access.opened.every((source) => !(source as SparseZimSource).closed), true);
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     await tester.pumpAndSettle();
-    expect(access.opened.every((source) => source.closed == true), true);
+    expect(access.opened.every((source) => (source as SparseZimSource).closed), true);
   });
 }
