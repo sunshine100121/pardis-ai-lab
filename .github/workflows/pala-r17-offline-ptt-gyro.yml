@@ -1,0 +1,42 @@
+name: PALA R17 one-touch offline Vosk Qwen Persian voice (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r17-offline-ptt-gyro.yml
+      - lib/features/voice/conversation_screen.dart
+      - lib/features/voice/conversation_voice_policy.dart
+      - test/pala_r17_voice_ptt_test.dart
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Preserve protected PALA/Qwen baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Use locked dependencies only
+        run: flutter pub get --enforce-lockfile
+      - name: Format touched source in ephemeral runner
+        run: |
+          dart format lib/features/voice/conversation_screen.dart lib/features/voice/conversation_voice_policy.dart test/pala_r17_voice_ptt_test.dart
+      - name: Analyze conversation and mic session
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/voice/conversation_screen.dart lib/features/voice/conversation_voice_policy.dart test/pala_r17_voice_ptt_test.dart
+      - name: Verify complete voice and conversation regressions
+        run: |
+          flutter test --concurrency=1 test/pala_r17_voice_ptt_test.dart test/conversation_voice_policy_test.dart test/conversation_model_test.dart test/conversation_answers_test.dart test/voice_settings_test.dart test/voice_engine_selection_test.dart test/pala_r16_offline_stt_session_test.dart test/persian_voice_routing_test.dart
+      - name: Verify source only
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R17_SOURCE_CI=PASS; APK_BUILT=NO; REAL_TABLET_VOSK_QWEN_GYRO=NOT_VERIFIED'
