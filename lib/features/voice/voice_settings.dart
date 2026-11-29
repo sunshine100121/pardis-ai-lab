@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_design.dart';
-import '../../data/storage/model_storage.dart';
+import 'vosk_official_download.dart';
 import '../settings/presentation/widgets/settings_widgets.dart';
 import '../../core/l10n/l10n.dart';
 import '../settings/presentation/providers/settings_provider.dart';
@@ -29,7 +29,8 @@ import '../../core/platform/form_factor.dart';
 /// deleting it. Only file presence is shown; digest is checked at install.
 final _existingOfficialVoskZip = FutureProvider<bool>((ref) async {
   try {
-    return ModelStorage.exists(VoiceModels.voskPersian.files.single.fileName);
+    return (await VoskOfficialDownload.resolve(
+      VoiceModels.voskPersian.files.single.fileName)).exists();
   } catch (_) {
     return false;
   }
