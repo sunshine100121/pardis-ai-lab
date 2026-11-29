@@ -34,7 +34,7 @@ jobs:
         run: python3 scripts/check_offline_baseline.py
       - name: Resolve pinned packages without drift
         run: flutter pub get --enforce-lockfile
-      - name: Format only reviewed R01/R02/R03 source and tests
+      - name: Format only reviewed source through R12 (no APK)
         run: |
           dart format \
             lib/features/chat/domain/turn_latency.dart \
@@ -49,6 +49,7 @@ jobs:
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
             lib/features/zim/zim_index_overview.dart \
+            lib/features/zim/zim_index_job_coordinator.dart \
             lib/features/settings/presentation/screens/folder_knowledge_page.dart \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
@@ -58,6 +59,7 @@ jobs:
             test/index_first_policy_test.dart \
             test/index_first_order_test.dart \
             test/zim_index_overview_test.dart \
+            test/zim_index_job_coordinator_test.dart \
             test/folder_knowledge_page_test.dart \
             test/chat_test.dart
           git diff --check
@@ -74,6 +76,7 @@ jobs:
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
             lib/features/zim/zim_index_overview.dart \
+            lib/features/zim/zim_index_job_coordinator.dart \
             lib/features/settings/presentation/screens/folder_knowledge_page.dart \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
@@ -83,15 +86,16 @@ jobs:
             test/index_first_policy_test.dart \
             test/index_first_order_test.dart \
             test/zim_index_overview_test.dart \
+            test/zim_index_job_coordinator_test.dart \
             test/folder_knowledge_page_test.dart \
             test/chat_test.dart
           if ! git diff --cached --quiet; then
             git config user.name 'PALA CI'
             git config user.email 'actions@users.noreply.github.com'
-            git commit -m 'style(pala-r11): format ZIM progress and knowledge-page code [skip ci]'
+            git commit -m 'style(pala-r12): format app-lifetime ZIM indexing and tests [skip ci]'
             git push origin HEAD:refs/heads/pala/integrated-m01-m06-tablet-2026-11-23
           fi
-      - name: Analyze R04 indexed-first and preserve R01–R03 regressions
+      - name: Analyze R11/R12 index status, lifetime and preserved source
         run: |
           flutter analyze --no-fatal-infos --no-fatal-warnings \
             lib/features/chat/domain/turn_latency.dart \
@@ -105,6 +109,7 @@ jobs:
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
             lib/features/zim/zim_index_overview.dart \
+            lib/features/zim/zim_index_job_coordinator.dart \
             lib/features/settings/presentation/screens/folder_knowledge_page.dart \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
@@ -114,6 +119,7 @@ jobs:
             test/index_first_policy_test.dart \
             test/index_first_order_test.dart \
             test/zim_index_overview_test.dart \
+            test/zim_index_job_coordinator_test.dart \
             test/folder_knowledge_page_test.dart \
             test/chat_test.dart
       - name: Prepare locked PDFium for chat fixtures
@@ -134,6 +140,7 @@ jobs:
             test/index_first_policy_test.dart \
             test/index_first_order_test.dart \
             test/zim_index_overview_test.dart \
+            test/zim_index_job_coordinator_test.dart \
             test/folder_knowledge_page_test.dart
       - name: R02 and R03 chat integration (no APK, preserved)
         run: |
@@ -143,4 +150,4 @@ jobs:
         run: |
           git diff --check
           git diff --exit-code -- pubspec.yaml pubspec.lock
-          echo 'PALA_R11_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
+          echo 'PALA_R12_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
