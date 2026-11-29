@@ -1,20 +1,31 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:html/parser.dart' as html;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../knowledge/folder_library.dart';
 import 'zim_archive.dart';
 import 'zim_source.dart';
+import 'zim_local_video.dart';
+import 'zim_video_selection.dart';
+import 'zim_subtitles.dart';
 
 /// R14: fully offline and read-only Kiwix-like article browsing.
 class ZimReaderArticle {
-  const ZimReaderArticle(this.entry, this.html, this.images, this.links);
+  const ZimReaderArticle(this.entry, this.html, this.images, this.links,
+      {this.videos = const [], this.referencedVideoCount = 0});
   final ZimEntry entry;
   final String html;
   final Map<String, Uint8List> images;
   final List<({String label, String href})> links;
+  /// Only videos verified as actual MIME-matching members of this ZIM.
+  final List<ZimVideoCandidate> videos;
+  final int referencedVideoCount;
 }
 
 class ZimLibraryReader {
@@ -103,7 +114,63 @@ class ZimLibraryReader {
       final data = await z.imageBytes(resolved, src);
       if (data != null) images[src] = data;
     }
-    return ZimReaderArticle(resolved, markup, images, links);
+    // Inspect metadata only; do not copy media or launch any external URL
+    // while reading the article. A web-only video is NOT an offline movie.
+    final candidates = ZimVideoSelection.fromArticleHtml(markup);
+    final verified = <ZimVideoCandidate>[];
+    for (final video in candidates) {
+      if (await z.hasLocalVideo(resolved, video.reference)) {
+        verified.add(video);
+      }
+    }
+    return ZimReaderArticle(resolved, markup, images, links,
+      videos: List.unmodifiable(verified),
+      referencedVideoCount: candidates.length);
+  }
+
+  /// Copy the single user-selected verified movie into bounded temporary
+  /// storage required by the existing native VideoPlayerController.file API.
+  /// This is never automatic, and the player deletes its scratch file at exit.
+  Future<ZimPlayableVideo?> openVideo(
+    ZimReaderArticle article,
+    ZimVideoCandidate candidate, {
+    bool Function()? cancelled,
+  }) async {
+    final z = await archive;
+    final entry = await z.entry(article.entry.index);
+    if (entry.url != article.entry.url ||
+        entry.namespace != article.entry.namespace ||
+        !entry.isArticle ||
+        !article.videos.any((v) => v.reference == candidate.reference) ||
+        !await z.hasLocalVideo(entry, candidate.reference) ||
+        cancelled?.call() == true) return null;
+    final folder = await getTemporaryDirectory();
+    final extension = p.extension(candidate.reference).toLowerCase();
+    final target = File(p.join(folder.path, 'pala-zim-video',
+        '${const Uuid().v4()}$extension'));
+    var completed = false;
+    try {
+      final ok = await z.extractLocalVideo(entry, candidate.reference, target,
+        cancelled: cancelled);
+      if (!ok || cancelled?.call() == true) return null;
+      var cues = <ZimSubtitleCue>[];
+      if (candidate.subtitleReference != null) {
+        try {
+          final raw = await z.localSubtitle(entry,
+              candidate.subtitleReference!);
+          if (raw != null) cues = ZimSubtitles.parse(raw);
+        } catch (_) {
+          // Invalid or missing captions never prevent verified local video.
+        }
+      }
+      completed = true;
+      return ZimPlayableVideo(file: target,
+        cues: cues, revision: z.identity,
+        subtitleLanguage: candidate.subtitleLanguage);
+    } finally {
+      if (!completed && await target.exists()) await target.delete();
+    }
+
   }
 
   static bool _localHref(String raw) {
