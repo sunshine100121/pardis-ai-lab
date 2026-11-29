@@ -41,3 +41,18 @@ R08–R10 و R13–R20 در این مرحله اجرا نشده‌اند (۰٪ �
 
 ## Rollback
 تنها Commitهای R07 روی route/chat/folder_library و آزمون‌های R07 revert شوند؛ R01–R06 و R11/R12 دست‌نخورده بمانند. نیازی به پاک‌سازی داده، downgrade Android، تغییر امضا یا بازسازی نمایه اصلی مالک نیست.
+
+## تکمیل نقص باقی‌مانده — بازکردن صفحه PDF (۲۹ نوامبر ۲۰۲۶)
+
+- ایراد پیشین: در پنجره جزئیات منبع، `pala-knowledge://...page=N` فقط متن شاهد را نمایش می‌داد و دکمه گشودن صفحه اصلی PDF نداشت.
+- فایل جدید `lib/features/knowledge/approved_pdf_citation.dart`: اعتبارسنجی URL دارای شماره صفحه و شناسه دقیق منبع، فعال‌بودن منبع، مجوز پروژه، فایل فعلی SAF و ثبات اندازه/نسخه پیش و پس از بازشدن؛ دریافت یک handle فقط‌خواندنی و بستن الزامی آن. بدون دانلود یا کپی فایل.
+- فایل جدید `lib/features/knowledge/pdf_cited_page.dart`: نمایشگر `PdfViewer.custom` موجود در pdfrx که از همان SAF handle با خواندن محدود ۶۴ KiB در هر دسته استفاده می‌کند و `initialPageNumber` را از شماره صفحه استناد دریافت می‌کند. خروج از صفحه handle را می‌بندد و تغییر محدوده پروژه خواندن بعدی را متوقف می‌کند.
+- `lib/features/chat/presentation/widgets/chat_bubble.dart`: دکمه «بازکردن صفحه PDF» برای citation محلی صفحه‌دار، در پنجره منابع. کد اصلی `folder_library.dart` پس از ایراد ثبت تغییر فایل بزرگ، دقیقاً به SHA سالم `adbc48abe059998368a58d9689ced66b2c4bae12` بازگردانده شد؛ قابلیت جدید در فایل جداگانه است.
+- `test/pala_r07_pdf_scope_test.dart`: بازشدن منبع درست، جلوگیری از منبع نامجاز، صفحه نامعتبر، تغییر نسخه و لغو دسترسی در fixture محلی.
+- اجرای نهایی CI: **SUCCESS**، ۱۵ آزمون PASS، صفر FAIL؛ Flutter Analyze، baseline، lockfile و PDFium همگی PASS. Run ID: `46284524845`. https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46284524845
+- Commitهای اصلی تکمیل: `80c2dc32` (بازگردانی فایل اصلی)، `4ad5b4f8` (resolver جداگانه)، `5ed08e31` (اتصال امن دکمه)، `76d92ef7` (مجوز پروژه/Provider)، `e22a059a` (CI).
+- وضعیت نهایی: **R07 SOURCE_IMPLEMENTATION=100% / FOCUSED_CI=PASS / APK_BUILT=NO / REAL_TABLET=NOT_VERIFIED**. R07 در سطح سورس ۱۰۰٪ است؛ تأیید UX و بازشدن واقعی صفحه در Galaxy Tab S10 Ultra به آزمون بسته نهایی R19 موکول می‌شود.
+- نمودار پیشرفت سری دوم بر مبنای تکمیل سورس و تست محدود: R01–R07 و R11–R12 = **۹ از ۲۰ = ۴۵٪**. این ۴۵٪ تأیید نهایی دستگاه نیست.
+
+## Rollback تکمیل
+در صورت رگرسیون، دکمه جدید و دو فایل `approved_pdf_citation.dart` و `pdf_cited_page.dart` را حذف/revert کنید. هیچ APK نصب نشده؛ نسخه و فایل‌های صاحب دستگاه دست‌نخورده‌اند.
