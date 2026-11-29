@@ -1,0 +1,45 @@
+name: PALA R15 embedded media and Persian captions (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r15-media-and-captions.yml
+      - lib/features/zim/zim_video_page.dart
+      - lib/features/zim/zim_video_runtime.dart
+      - lib/features/zim/zim_caption_cache.dart
+      - lib/features/zim/zim_subtitles.dart
+      - test/pala_r15_caption_integrity_test.dart
+      - test/pala_r14_video_reader_test.dart
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  caption-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Verify offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format ephemeral runner only
+        run: |
+          dart format lib/features/zim/zim_caption_cache.dart lib/features/zim/zim_video_page.dart lib/features/zim/zim_video_runtime.dart test/pala_r15_caption_integrity_test.dart
+      - name: Analyze R15 code
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_caption_cache.dart lib/features/zim/zim_video_page.dart lib/features/zim/zim_video_runtime.dart test/pala_r15_caption_integrity_test.dart
+      - name: Local movie security, Persian captions and cancellation
+        run: |
+          flutter test --concurrency=1 test/pala_r15_caption_integrity_test.dart test/pala_r14_video_reader_test.dart test/zim_video_subtitles_test.dart
+      - name: No APK, no package migration
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R15_SOURCE_CI=PASS; APK_BUILT=NO; TABLET_DECODING=NOT_VERIFIED'
