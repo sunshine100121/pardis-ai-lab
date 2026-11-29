@@ -36,6 +36,9 @@ class _ZimLibraryReaderPageState
   bool _hasMore = false, _working = true, _searching = false;
   double _fontScale = 1.0;
   bool _showImages = true;
+  bool _findInArticle = false;
+  String _findText = '';
+  final _sectionKeys = <int, GlobalKey>{};
   final _query = TextEditingController();
   final _scroll = ScrollController();
 
@@ -171,6 +174,8 @@ class _ZimLibraryReaderPageState
           if (_history.length > 30) _history.removeAt(0);
         }
         _article = page;
+        _findText = '';
+        _sectionKeys.clear();
         _problem = null;
         _last = page.entry.title;
       });
@@ -199,6 +204,8 @@ class _ZimLibraryReaderPageState
         _history.add(from.entry.index);
         if (_history.length > 30) _history.removeAt(0);
         _article = next;
+        _findText = '';
+        _sectionKeys.clear();
         _last = next.entry.title;
         _problem = null;
       });
@@ -291,17 +298,86 @@ class _ZimLibraryReaderPageState
     final document = html.parse(page.html);
     final paragraphs = document.querySelectorAll('h1,h2,h3,p,li,blockquote')
         .where((e) => e.text.trim().isNotEmpty).take(500).toList();
+    final sections = <({int index, String title})>[
+      for (var i = 0; i < paragraphs.length; i++)
+        if (paragraphs[i].localName?.startsWith('h') == true)
+          (index: i, title: paragraphs[i].text.trim()),
+    ];
+    final needle = _findText.trim().toLowerCase();
+    final matchCount = needle.isEmpty
+        ? 0
+        : paragraphs.where(
+            (block) => block.text.toLowerCase().contains(needle),
+          ).length;
+    final highlightColor = Theme.of(context).colorScheme.tertiaryContainer;
+    Widget highlighted(String content, TextStyle? style) {
+      if (needle.isEmpty) {
+        return SelectableText(content,
+            textDirection: Directionality.of(context), style: style);
+      }
+      final spans = <TextSpan>[];
+      var from = 0;
+      final lower = content.toLowerCase();
+      while (from < content.length) {
+        final at = lower.indexOf(needle, from);
+        if (at < 0) {
+          spans.add(TextSpan(text: content.substring(from)));
+          break;
+        }
+        if (at > from) {
+          spans.add(TextSpan(text: content.substring(from, at)));
+        }
+        spans.add(TextSpan(text: content.substring(at, at + needle.length),
+          style: TextStyle(backgroundColor: highlightColor)));
+        from = at + needle.length;
+      }
+      return SelectableText.rich(TextSpan(children: spans),
+          textDirection: Directionality.of(context), style: style);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(page.entry.title, style: Theme.of(context).textTheme.headlineSmall),
+        if (_findInArticle) ...[
+          TextField(
+            key: const ValueKey('reader-find-in-article'),
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'یافتن در متن مقاله', prefixIcon: Icon(Icons.search)),
+            onChanged: (value) => setState(() => _findText = value),
+          ),
+          Text(needle.isEmpty ? 'عبارت موردنظر را وارد کنید.'
+              : '$matchCount بخش دارای این عبارت است.'),
+        ],
+        if (sections.length > 1)
+          ExpansionTile(
+            key: const ValueKey('reader-contents'),
+            title: const Text('فهرست بخش‌های مقاله'),
+            children: [
+              for (final section in sections.take(60))
+                ListTile(
+                  dense: true,
+                  title: Text(section.title, maxLines: 2),
+                  onTap: () {
+                    final ctx = _sectionKeys[section.index]?.currentContext;
+                    if (ctx != null) {
+                      Scrollable.ensureVisible(ctx,
+                        duration: const Duration(milliseconds: 250),
+                        alignment: 0.08);
+                    }
+                  },
+                ),
+            ],
+          ),
         const SizedBox(height: 12),
-        for (final block in paragraphs)
+        for (var i = 0; i < paragraphs.length; i++)
           Padding(
+            key: paragraphs[i].localName?.startsWith('h') == true
+                ? _sectionKeys.putIfAbsent(i, () => GlobalKey())
+                : null,
             padding: const EdgeInsets.only(bottom: 10),
-            child: SelectableText(block.text.trim(),
-              textDirection: Directionality.of(context),
-              style: (block.localName?.startsWith('h') == true
+            child: highlighted(paragraphs[i].text.trim(),
+              (paragraphs[i].localName?.startsWith('h') == true
                   ? Theme.of(context).textTheme.titleMedium
                   : Theme.of(context).textTheme.bodyLarge)
                 ?.copyWith(fontSize: (block.localName?.startsWith('h') == true
@@ -370,6 +446,15 @@ class _ZimLibraryReaderPageState
           ),
           actions: [
             if (article != null) ...[
+              IconButton(
+                tooltip: _findInArticle
+                    ? 'بستن جست‌وجوی مقاله' : 'جست‌وجو در مقاله',
+                icon: const Icon(Icons.find_in_page_outlined),
+                onPressed: () => setState(() {
+                  _findInArticle = !_findInArticle;
+                  if (!_findInArticle) _findText = '';
+                }),
+              ),
               IconButton(
                 tooltip: _showImages ? 'پنهان‌کردن تصاویر' : 'نمایش تصاویر',
                 icon: Icon(_showImages
