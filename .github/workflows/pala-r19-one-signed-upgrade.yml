@@ -1,0 +1,132 @@
+name: PALA R19 one guarded signed ARM64 APK (R20 integrated)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - docs/PALA_R19_ONE_SHOT_2026-11-30.trigger
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pala-r19-one-guarded-release
+  cancel-in-progress: false
+
+jobs:
+  preflight-tests-sign-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Pin old identity and new upgrade version
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(sed -n 's/^version: //p' pubspec.yaml)" = '0.3.5+8'
+          grep -Fq 'applicationId = "ir.pardis.ai.pala.f1diag2"' android/app/build.gradle.kts
+          git merge-base --is-ancestor efc8a2681fd6d485aeb49535319723f3d3048cfd HEAD
+          git diff --check
+          python3 scripts/check_offline_baseline.py
+          echo 'R19_IDENTITY_AND_PROTECTED_BASELINE=PASS; DEVICE_BACKUP=NOT_VERIFIED'
+      - name: Lock and prepare Flutter
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          dart run build_runner build --delete-conflicting-outputs
+          flutter gen-l10n
+          git diff --exit-code -- pubspec.lock
+      - name: Full source analysis
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Prepare real PDFium fixtures
+        run: |
+          set -euo pipefail
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
+      - name: Full Flutter test suite including R01-R20 and upgrade compatibility
+        run: |
+          set -euo pipefail
+          flutter test --concurrency=1 test
+      - name: Android host and protected data checks
+        run: |
+          set -euo pipefail
+          bash scripts/check_android_host.sh
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+          python3 scripts/check_offline_baseline.py
+          echo 'SOURCE_TEST_GATE=PASS; DEVICE_RESTORE_AND_SAF=NOT_VERIFIED'
+      - name: Verify existing owner certificate (no new key)
+        env:
+          PALA_F1_KEYSTORE_BASE64: ${{ secrets.PALA_F1_KEYSTORE_BASE64 }}
+          PALA_F1_KEYSTORE_PASSWORD: ${{ secrets.PALA_F1_KEYSTORE_PASSWORD }}
+          PALA_F1_KEY_ALIAS: ${{ secrets.PALA_F1_KEY_ALIAS }}
+          PALA_F1_KEY_PASSWORD: ${{ secrets.PALA_F1_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          java scripts/CheckUpgradeSigner.java > "$RUNNER_TEMP/pala-r19-signer.json"
+          grep -Fq '"owner_key_usable":true' "$RUNNER_TEMP/pala-r19-signer.json"
+          grep -Fiq 'c8e89c07b45ed7789cf2e5484180a7d423d2a5e2040e1ac2a4192f0f14d1eb52' "$RUNNER_TEMP/pala-r19-signer.json"
+          echo 'EXISTING_OWNER_CERTIFICATE=PASS; LIVE_DEVICE_CERTIFICATE=NOT_VERIFIED'
+      - name: Build exactly one owner-signed release APK using existing build script
+        env:
+          PALA_F1_KEYSTORE_BASE64: ${{ secrets.PALA_F1_KEYSTORE_BASE64 }}
+          PALA_F1_KEYSTORE_PASSWORD: ${{ secrets.PALA_F1_KEYSTORE_PASSWORD }}
+          PALA_F1_KEY_ALIAS: ${{ secrets.PALA_F1_KEY_ALIAS }}
+          PALA_F1_KEY_PASSWORD: ${{ secrets.PALA_F1_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          keystore="$RUNNER_TEMP/pala-r19-owner-upgrade.p12"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$PALA_F1_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          test -s "$keystore"
+          export ODLLM_ANDROID_KEYSTORE_PATH="$keystore"
+          export ODLLM_ANDROID_STORE_PASSWORD="$PALA_F1_KEYSTORE_PASSWORD"
+          export ODLLM_ANDROID_KEY_ALIAS="$PALA_F1_KEY_ALIAS"
+          export ODLLM_ANDROID_KEY_PASSWORD="$PALA_F1_KEY_PASSWORD"
+          export ODLLM_REQUIRE_RELEASE_SIGNING=true
+          export ODLLM_RELEASE_VERSION='0.3.5+8'
+          export ODLLM_RELEASE_SOURCE="git:$(git rev-parse --short HEAD)"
+          bash scripts/build_android.sh
+      - name: Verify signed APK and create audit metadata
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          test -s "$apk"
+          out=build/app/outputs/flutter-apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$aapt" && test -x "$signer"
+          "$aapt" dump badging "$apk" > "$out/upgrade-package.txt"
+          grep -Fq "package: name='ir.pardis.ai.pala.f1diag2' versionCode='8' versionName='0.3.5'" "$out/upgrade-package.txt"
+          "$signer" verify --verbose --print-certs "$apk" > "$out/upgrade-signing.txt"
+          grep -Fiq 'c8e89c07b45ed7789cf2e5484180a7d423d2a5e2040e1ac2a4192f0f14d1eb52' "$out/upgrade-signing.txt"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/r19-apk-members.txt"
+          grep -Fxq 'lib/arm64-v8a/libondevice_llm_cpu_i8mm.so' "$RUNNER_TEMP/r19-apk-members.txt"
+          if grep -Ei '\.(p12|jks|keystore|gguf)$' "$RUNNER_TEMP/r19-apk-members.txt"; then exit 1; fi
+          sha256sum "$apk" > "$out/app-release.sha256"
+          echo 'R19_SIGNED_APK=PASS; TABLET_DATA_PRESERVATION=NOT_VERIFIED; INSTALL=NOT_DONE'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PALA-R19-0.3.5-code8-R20-owner-signed-arm64
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-release.sha256
+            build/app/outputs/flutter-apk/upgrade-package.txt
+            build/app/outputs/flutter-apk/upgrade-signing.txt
+          retention-days: 60
+          compression-level: 0
+          if-no-files-found: error
