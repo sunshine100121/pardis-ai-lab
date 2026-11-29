@@ -77,6 +77,18 @@ class ZimImageSelection {
         .allMatches(question.toLowerCase())
         .map((m) => m.group(0)!)
         .toSet();
+    // R06: a Persian question must also match an English article's local
+    // image captions. Do not infer that an unrelated photo is relevant.
+    const bilingualSubjects = <String, List<String>>{
+      'شمعدانی': ['geranium', 'pelargonium'],
+      'انجیر': ['fig'],
+      'مریخ': ['mars'],
+      'زمستان': ['winter'],
+      'یخبندان': ['frost'],
+    };
+    for (final item in bilingualSubjects.entries) {
+      if (terms.contains(item.key)) terms.addAll(item.value);
+    }
     final seen = <String>{};
     final found = <ZimImageCandidate>[];
     for (final img in document.querySelectorAll('img')) {
@@ -137,9 +149,12 @@ class ZimImageSelection {
       );
     }
     found.sort((a, b) => b.score.compareTo(a.score));
+    // No matching caption/path means no evidence that an image answers this
+    // question; keep the source article but suppress unrelated thumbnails.
+    final relevant = found.where((candidate) => candidate.score > 0).toList();
     return ZimImageSelection(
       found.length,
-      List.unmodifiable(found.take(candidateLimit)),
+      List.unmodifiable(relevant.take(candidateLimit)),
     );
   }
 }
