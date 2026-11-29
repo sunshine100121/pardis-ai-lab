@@ -51,6 +51,7 @@ SparseZimSource persianZim({
   bool illustrated = false,
   bool linkedArticles = false,
   bool embeddedMovie = false,
+  bool richSections = false,
   String archive = 'دانشنامهٔ فارسی آزمون',
 }) {
   final entries = <Map<String, dynamic>>[
@@ -140,6 +141,14 @@ SparseZimSource persianZim({
     ]);
     entries.sort((a, b) =>
       '${a['ns']}${a['url']}'.compareTo('${b['ns']}${b['url']}'));
+  }
+  if (richSections) {
+    final article = entries.firstWhere((e) => e['url'] == 'Behbahan');
+    article['text'] = (article['text'] as String).replaceFirst(
+      '</body>',
+      '<h2>آب و هوا</h2><p>آب و هوای شهر</p>'
+      '<h3>جغرافیا</h3><p>موقعیت جغرافیایی</p></body>',
+    );
   }
   if (embeddedIndex) {
     entries.add({
