@@ -1,0 +1,54 @@
+name: PALA R07 exact PDF page evidence (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r07-pdf-scope.yml
+      - lib/features/zim/zim_multilingual_source_route.dart
+      - lib/features/chat/presentation/providers/chat_provider.dart
+      - lib/features/knowledge/folder_library.dart
+      - test/zim_multilingual_source_route_test.dart
+      - test/pala_r07_pdf_scope_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pala-r07-source
+  cancel-in-progress: false
+jobs:
+  pdf-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Check offline runtime baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format touched Dart on disposable runner
+        run: |
+          dart format lib/features/zim/zim_multilingual_source_route.dart lib/features/chat/presentation/providers/chat_provider.dart lib/features/knowledge/folder_library.dart test/zim_multilingual_source_route_test.dart test/pala_r07_pdf_scope_test.dart
+      - name: Analyze edited files
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_multilingual_source_route.dart lib/features/chat/presentation/providers/chat_provider.dart lib/features/knowledge/folder_library.dart test/zim_multilingual_source_route_test.dart test/pala_r07_pdf_scope_test.dart
+      - name: Prepare PDFium runtime for PDF fixture
+        run: |
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
+      - name: Test exact PDF source and page evidence
+        run: |
+          flutter test --concurrency=1 test/zim_multilingual_source_route_test.dart test/pala_r07_pdf_scope_test.dart
+      - name: Verify source-only changes
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R07_SOURCE_TEST_ONLY=PASS; APK_BUILT=NO; REAL_TABLET=NOT_VERIFIED'
