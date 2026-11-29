@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ondevice_llm/data/local/database/app_database.dart';
+import 'package:ondevice_llm/core/providers/shared_providers.dart';
 import 'package:ondevice_llm/features/chat/domain/conversation_workspace.dart';
 import 'package:ondevice_llm/features/chat/presentation/providers/chat_provider.dart';
 import 'package:ondevice_llm/features/models/presentation/providers/model_manager_provider.dart';
