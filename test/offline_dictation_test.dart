@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ondevice_llm/features/voice/offline_dictation.dart';
 import 'package:ondevice_llm/features/voice/voice_service.dart';
 
@@ -26,6 +27,8 @@ void main() {
   }
 
   setUp(() {
+    // VoiceNotifier reads saved engine selection; mock the Android plugin.
+    SharedPreferences.setMockInitialValues({});
     calls = [];
     messenger.setMockMethodCallHandler(OfflineDictation.channel, (call) async {
       calls.add(call);
