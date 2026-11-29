@@ -5,6 +5,8 @@ import 'package:sqlite3/sqlite3.dart';
 import '../knowledge/folder_library.dart';
 import 'zim_content_index.dart';
 import 'zim_content_batches.dart';
+import 'zim_source.dart';
+import 'zim_content_batches.dart';
 import 'zim_index_step.dart';
 import 'zim_index_storage.dart';
 
@@ -34,6 +36,7 @@ class ZimIndexService {
     _running = true;
     _stop = false;
     Database? db;
+    ZimContentBatches? retainedReader;
     try {
       if (!await storage.hasHeadroom())
         throw StateError('فضای کافی برای نمایه‌سازی تأیید نشد');
@@ -94,6 +97,27 @@ class ZimIndexService {
         ),
       );
       final step = ZimIndexStep(index);
+      // R13: a single reader retains bounded archive caches across all
+      // batches in this owner-triggered run. No archive handle survives
+      // stop, error or return; subsequent Resume opens and checks anew.
+      retainedReader = await ZimContentBatches.open(
+        uri,
+        allowed: allowed,
+        openSource: (path) async {
+          if (!allowed() || _stop) throw StateError('محدوده منابع تغییر کرد');
+          final source = await library.access.open(path);
+          try {
+            if (await source.length() != size ||
+                !allowed() || _stop) {
+              throw StateError('مشخصات منبع تغییر کرده است');
+            }
+            return source;
+          } catch (_) {
+            await source.close();
+            rethrow;
+          }
+        },
+      );
       var result = (cursor: 0, total: 0, skipped: 0, cancelled: false);
       while (!_stop) {
         result = await step.run(
@@ -104,6 +128,7 @@ class ZimIndexService {
           sourceUnchanged: unchanged,
           hasStorageHeadroom: storage.hasHeadroom,
           openSource: library.access.open,
+          retainedReader: retainedReader,
           cancelled: () => _stop,
           limit: entriesPerBatch,
         );
@@ -118,8 +143,12 @@ class ZimIndexService {
         cancelled: result.cancelled || _stop,
       );
     } finally {
-      db?.close();
-      _running = false;
+      try {
+        await retainedReader?.close();
+      } finally {
+        db?.close();
+        _running = false;
+      }
     }
   }
 }
