@@ -50,6 +50,22 @@ void main() {
     expect(tts?.id, 'tts:piper:fa_ir-custom');
   });
 
+  test('R16 accepts a digit-leading SHA-derived Vosk id and preserves choices', () async {
+    const id = 'stt:vosk:3a85d02fce4b70a1';
+    final parsed = VoiceEngineSelection.parse(id);
+    expect(parsed?.kind, VoiceSelectionKind.stt);
+    expect(parsed?.model, '3a85d02fce4b70a1');
+    SharedPreferences.setMockInitialValues({
+      VoiceChoiceStorage.sttKey: id,
+      VoiceChoiceStorage.ttsKey: 'tts:piper:fa_ir-custom',
+    });
+    expect(await VoiceChoiceStorage.current(VoiceSelectionKind.stt), id);
+    expect(await VoiceChoiceStorage.current(VoiceSelectionKind.tts),
+        'tts:piper:fa_ir-custom');
+    await VoiceChoiceStorage.choose(VoiceSelectionKind.stt, id);
+    expect(await VoiceChoiceStorage.current(VoiceSelectionKind.stt), id);
+  });
+
   test('invalid and unsafe model identities are not accepted', () {
     for (final candidate in [
       'stt:vosk:../private',
