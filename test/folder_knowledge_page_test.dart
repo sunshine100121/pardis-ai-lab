@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import 'package:ondevice_llm/features/models/presentation/providers/model_manage
 import 'package:ondevice_llm/features/settings/presentation/providers/settings_provider.dart';
 import 'package:ondevice_llm/features/zim/zim_article_page.dart';
 import 'package:ondevice_llm/features/zim/zim_index_storage.dart';
+import 'package:ondevice_llm/features/zim/zim_index_service.dart';
 import 'package:ondevice_llm/features/knowledge/folder_library.dart';
 import 'package:ondevice_llm/features/settings/presentation/screens/folder_knowledge_page.dart';
 import 'package:ondevice_llm/features/chat/presentation/widgets/chat_bubble.dart';
@@ -53,6 +55,43 @@ void main() {
     );
     expect(folder.opened, isEmpty);
   });
+  testWidgets('R11 row shows 100 percent only after persisted ZIM indexing', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final dir = await Directory.systemTemp.createTemp('pala-r11-ui-');
+    addTearDown(() => dir.delete(recursive: true));
+    final folder = FixtureFolder({'garden.zim': persianZim(englishGarden: true)});
+    final library = FolderLibrary(access: folder);
+    await library.refresh();
+    final storage = ZimIndexStorage(
+      directory: dir,
+      maxDatabaseBytes: 2 * 1024 * 1024,
+      reserveBytes: 1,
+      availableBytes: () async => 16 * 1024 * 1024,
+    );
+    await ZimIndexService(library, storage).run(
+      uri: 'garden.zim',
+      allowed: () => true,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          folderLibraryProvider.overrideWithValue(library),
+          zimIndexStorageProvider.overrideWith((ref) async => storage),
+        ],
+        child: const MaterialApp(home: FolderKnowledgePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('۱۰۰٪'), findsOneWidget);
+    expect(find.byKey(const ValueKey('zim-index-complete')), findsOneWidget);
+    expect(find.textContaining('پیمایش تکمیل شده'), findsOneWidget);
+    expect(find.textContaining('ردشده:'), findsOneWidget);
+    // The original lightweight folder index and text index are independent.
+    expect(find.textContaining('حجم نمایهٔ مشتق‌شده'), findsOneWidget);
+  });
+
   testWidgets('project citation opens only its selected archive', (
     tester,
   ) async {
