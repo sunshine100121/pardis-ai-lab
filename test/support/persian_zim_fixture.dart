@@ -116,8 +116,8 @@ SparseZimSource persianZim({
     final article = entries.firstWhere((e) => e['url'] == 'Behbahan');
     article['text'] = (article['text'] as String).replaceFirst(
       '</body>',
-      '<video title="فیلم آموزشی داخلی"><source src="../I/demo.mp4" '
-      'type="video/mp4"><track src="../I/demo.fa.vtt" srclang="fa">'
+      '<video title="فیلم آموزشی داخلی"><source src="/I/demo.mp4" '
+      'type="video/mp4"><track src="/I/demo.fa.vtt" srclang="fa">'
       '</video><a href="https://example.org/remote.mp4">فیلم آنلاین</a>'
       '</body>',
     );
