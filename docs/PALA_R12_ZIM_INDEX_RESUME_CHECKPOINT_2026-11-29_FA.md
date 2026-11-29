@@ -19,3 +19,10 @@
 ## نتیجه قطعی آزمون نهایی
 - اجرای مشترک R11/R12 در GitHub Actions: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46273564406 — **SUCCESS**. ۵ آزمون واحد status و coordinator (از جمله خروج صفحه، توقف دستی، ادامه از cursor و کمبود فضا) و یک آزمون نمایش ویجت R11 پاس شدند؛ Flutter analyze و خط مبنا PASS.
 - وضعیت R12: **۱۰۰٪ کدنویسی و گیت محدود سورس**. آزمون واقعی روی دستگاه، ادامه در پس‌زمینه Android هنگام فعال‌بودن فرایند و محدودیت‌های اجرای سیستمی در R19 باقی است.
+
+## نتیجه تأیید نهایی CI سورس — ۲۹ نوامبر ۲۰۲۶
+- **R12: SOURCE=PASS، TARGETED_ANALYZE=PASS، TESTS=PASS.** آزمون محدود مشترک R11/R12: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46273564406، نتیجه GitHub Actions **SUCCESS**.
+- کنترل `scripts/check_offline_baseline.py`، `flutter pub get --enforce-lockfile`، `flutter analyze`، آماده‌سازی native PDFium، **۵ آزمون unit موفق** (۲ وضعیت نمایه R11 + ۳ توقف/ادامه R12) و **۱ آزمون رابط R11 موفق**؛ جمع **۶ آزمون PASS**؛ هیچ APK ساخته نشد.
+- خطاهای میانی آزمون رابط (FakeAsync، پیش‌نیاز PDFium، نبود mock افزونه `path_provider`) با اصلاح harness و fail-safe اختیاری OCR رفع شدند. آزمون نهایی روی Commit `c4d8eeabd9704bc1dbe1ba08ef5a5e5099c54b37` سبز شد. هیچ‌یک شواهدی از خرابی محتوای دانشنامه یا DB مالک نبود.
+- **REAL_ANDROID_DEVICE=NOT_VERIFIED**؛ درصد واقعیِ آرشیوهای تبلت خوانده نشده، RAM/باتری و عملکرد پس از قفل صفحه/کشته شدن فرایند هنوز آزمایش نشده‌اند؛ R19 گیت یکپارچگی دستگاه است. استمرار بعد از خروج از widget در *همان فرایند زنده* و توقف دستی در تست واحد تأیید شده؛ پس از Android Force Stop ادامه خودکار تضمین نشده است.
+- **ROLLBACK:** فقط فایل‌های اجرایی و آزمون‌های R12 را `git revert` کنید؛ به GGUF، ZIM، PDF، SQLite نمایه مالک یا Checkpointهای قدیمی دست نزنید.
