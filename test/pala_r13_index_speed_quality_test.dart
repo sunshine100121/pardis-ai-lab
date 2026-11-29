@@ -41,17 +41,30 @@ void main() {
       availableBytes: () async => 16 * 1024 * 1024,
     );
     final service = ZimIndexService(library, storage);
+    Map<String, int>? diagnostics;
     final optimizedTimer = Stopwatch()..start();
     final first = await service.run(
       uri: 'garden.zim',
       allowed: () => true,
       entriesPerBatch: 1,
+      onDiagnostics: (report) => diagnostics = report,
     );
     optimizedTimer.stop();
     // ignore: avoid_print
     print('R13 OPTIMIZED INDEX BUILD: ${optimizedTimer.elapsedMilliseconds}ms, SAF opens=$count');
     expect(first.cancelled, false);
     expect(first.cursor, first.total);
+    expect(diagnostics, isNotNull);
+    expect(diagnostics!['sourceOpens'], 1);
+    expect(diagnostics!['batches'], greaterThan(1));
+    expect(diagnostics!['readerExtractUs'], greaterThanOrEqualTo(0));
+    expect(diagnostics!['revalidateCommitUs'], greaterThanOrEqualTo(0));
+    expect(diagnostics!['preflightUs'], greaterThanOrEqualTo(0));
+    expect(diagnostics!['totalElapsedUs'], greaterThan(0));
+    expect(diagnostics!['rssMaxObservedBytes'],
+        greaterThanOrEqualTo(diagnostics!['rssStartBytes']!));
+    expect(diagnostics!.keys, isNot(contains('question')));
+    expect(diagnostics!.keys, isNot(contains('uri')));
     expect(count, 1, reason: 'One SAF open for entire owner-started run');
     expect(handles.every((s) => s.closed), true);
     final db = sqlite3.open(storage.indexPath);
