@@ -33,6 +33,8 @@ import '../../../attachments/domain/attachment.dart';
 import '../../../knowledge/knowledge_embedder.dart';
 import '../../../knowledge/knowledge_store.dart';
 import '../../../knowledge/offline_knowledge.dart';
+import '../../../knowledge/knowledge_read_report.dart';
+import '../../../knowledge/index_first_policy.dart';
 import '../../../knowledge/ha_sensor_language.dart';
 import '../../../knowledge/ha_doctor.dart';
 import '../../../learning/pala_learning_store.dart';
@@ -2011,28 +2013,6 @@ class ChatNotifier extends _ChatBase
       );
       final localScope =
           route.sourceIds ?? (_projectId == null ? null : projectSourceIds);
-      // Explicit ONLY refers to a real owner-approved file. Never fall back
-      // to another PDF/ZIM, general HA readings, or old project sources.
-      final local = await t.latency.measure(
-        'directSourceSearchMs',
-        () async => route.exclusive
-            ? await localKnowledge.library.searchDetailed(
-                input,
-                sourceIds: localScope,
-              )
-            : _projectId == null
-            ? route.sourceIds == null
-                  ? await localKnowledge.searchDetailed(input)
-                  : await localKnowledge.searchDetailedScoped(
-                      input,
-                      sourceIds: localScope,
-                    )
-            : await localKnowledge.searchProject(
-                input,
-                sourceIds: localScope ?? projectSourceIds,
-              ),
-      );
-      if (_cancelled || !_alive) return null;
       final indexedSources = <SearchResult>[];
       final indexedChecks = <Map<String, dynamic>>[];
       final scopedProjectId = _projectId;
@@ -2121,6 +2101,52 @@ class ChatNotifier extends _ChatBase
           });
         }
       }
+      // R04: use already-authorized indexed passages before opening every
+      // ZIM for title lookup or scanning PDF pages. A missing/weak index hit,
+      // an explicit PDF/HA request and a changed scope retain the existing
+      // read-only direct retrieval with its original safety checks.
+      final indexOnly = IndexFirstPolicy.useIndexedOnly(
+        question: input,
+        indexed: indexedSources,
+        scopeValid: !route.missingOrAmbiguous &&
+            (scopedProjectId == null || project != null),
+        cancelled: _cancelled || !_alive,
+      );
+      if (indexOnly) {
+        indexedChecks.insert(0, {
+          'file': 'نمایه متن دانشنامه',
+          'code': 'index_first_hit',
+          'results': indexedSources.length,
+        });
+      } else if (indexedSources.isNotEmpty) {
+        indexedChecks.add({
+          'file': 'نمایه متن دانشنامه',
+          'code': 'index_first_fallback',
+        });
+      }
+      // A successful index path must not open the direct reader. If evidence
+      // was inadequate, retain all existing source selection and HA safety.
+      final local = indexOnly
+          ? const KnowledgeReadReport([], [])
+          : await t.latency.measure(
+              'directSourceSearchMs',
+              () async => route.exclusive
+                  ? await localKnowledge.library.searchDetailed(
+                      input,
+                      sourceIds: localScope,
+                    )
+                  : _projectId == null
+                  ? route.sourceIds == null
+                        ? await localKnowledge.searchDetailed(input)
+                        : await localKnowledge.searchDetailedScoped(
+                            input,
+                            sourceIds: localScope,
+                          )
+                  : await localKnowledge.searchProject(
+                      input,
+                      sourceIds: localScope ?? projectSourceIds,
+                    ),
+            );
       if (_cancelled || !_alive) return null;
       final currentProject = ref
           .read(conversationWorkspaceProvider)
