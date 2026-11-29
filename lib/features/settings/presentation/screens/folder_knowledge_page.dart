@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,7 @@ class FolderKnowledgePage extends ConsumerStatefulWidget {
 class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
   Map<String, dynamic> _data = {'files': <dynamic>[]};
   int _bytes = 0;
+  int _zimTextBytes = 0;
   Map<String, ZimIndexOverviewItem> _overview = {};
   String? _indexingUri;
   ZimIndexOverviewItem? _workingProgress;
@@ -232,6 +234,12 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
     final value = await library.state();
     final bytes = await library.indexBytes();
     final storage = await ref.read(zimIndexStorageProvider.future);
+    var textBytes = 0;
+    try {
+      if (storage != null && await File(storage.indexPath).exists()) {
+        textBytes = await File(storage.indexPath).length();
+      }
+    } catch (_) { /* Show unknown as zero until storage becomes readable. */ }
     final overview = await ZimIndexOverview.read(library, storage);
     final raw = (await SharedPreferences.getInstance()).getString(
       FolderLibrary.diagnosticsKey,
@@ -240,6 +248,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
       setState(() {
         _data = value;
         _bytes = bytes;
+        _zimTextBytes = textBytes;
         _overview = overview;
         _checks = raw == null ? [] : jsonDecode(raw) as List;
       });
@@ -352,8 +361,9 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
               child: const Text('توقف نمایه‌سازی'),
             ),
           Text(
-            'حجم نمایهٔ مشتق‌شده: $_bytes بایت از ${FolderLibrary.maxIndexBytes}',
+            'حجم نمایه سبکِ پوشه: $_bytes بایت از ${FolderLibrary.maxIndexBytes}',
           ),
+          Text('حجم نمایه متن دانشنامه‌ها: $_zimTextBytes بایت'),
           const Text(
             'کنار هر PDF آیکون نمایه را بزنید. نمایه‌سازی قابل توقف و ادامه است. '
             'برای خواندن صفحه‌های اسکن‌شده، OCR فارسی را یک‌بار آماده کنید؛ '
