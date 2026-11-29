@@ -1,0 +1,61 @@
+name: PALA R11/R12 targeted index status and lifecycle (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r11-r12-targeted.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pala-r11-r12-isolated-source
+  cancel-in-progress: false
+
+jobs:
+  index-status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Preserve offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Resolve frozen dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format only source in ephemeral runner
+        run: |
+          dart format \
+            lib/features/zim/zim_index_overview.dart \
+            lib/features/zim/zim_index_job_coordinator.dart \
+            lib/features/settings/presentation/screens/folder_knowledge_page.dart \
+            test/zim_index_overview_test.dart \
+            test/zim_index_job_coordinator_test.dart \
+            test/folder_knowledge_page_test.dart
+      - name: Analyze actual edited source and unit tests
+        run: |
+          timeout 120s flutter analyze --no-fatal-infos --no-fatal-warnings \
+            lib/features/zim/zim_index_overview.dart \
+            lib/features/zim/zim_index_job_coordinator.dart \
+            lib/features/settings/presentation/screens/folder_knowledge_page.dart \
+            test/zim_index_overview_test.dart \
+            test/zim_index_job_coordinator_test.dart \
+            test/folder_knowledge_page_test.dart
+      - name: Test persistent status and lifecycle
+        run: |
+          timeout 210s flutter test --concurrency=1 \
+            test/zim_index_overview_test.dart \
+            test/zim_index_job_coordinator_test.dart
+      - name: Test only R11 knowledge-list widget
+        run: |
+          timeout 180s flutter test --concurrency=1 \
+            test/folder_knowledge_page_test.dart --plain-name 'R11'
+      - name: Verify dependencies unaffected
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R11_R12_SOURCE_ONLY=PASS; APK_BUILT=NO; DEVICE_VERIFICATION=PENDING'
