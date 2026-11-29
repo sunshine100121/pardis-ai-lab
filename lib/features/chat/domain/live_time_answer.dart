@@ -15,6 +15,69 @@ class LiveTimeAnswer {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  // R03: no direct device clock for documents, historical facts, clock
+  // setting instructions or another city's time.
+  static bool _notDeviceClock(String q) => RegExp(
+    r'\.(?:zim|pdf)\b|https?://|'
+    r'دانشنامه|آرشیو|مقاله|در سند|در فایل|'
+    r'چطور|چگونه|روش|راهنما|تنظیم|تغییر|عوض|'
+    r'سال\s*[0-9۰-۹]{4}|'
+    r'دیروز|فردا|پارسال|تاریخچه|گذشته|'
+    r'توکیو|لندن|نیویورک|پاریس|'
+    r'tokyo|london|new york|paris|historical|yesterday|tomorrow',
+    caseSensitive: false,
+  ).hasMatch(q);
+
+  /// Recognize colloquial combined clock+date questions before any search.
+  /// The user must actually request current device/Iran time; a mention of
+  /// a clock or calendar alone is never enough.
+  static LiveTimeKind? _conversationalDeviceIntent(String raw) {
+    final q = raw
+        .replaceFirst(
+          RegExp(
+            r'^(?:(?:سلام|درود|hi|hello)\s+)?پالا[\s,،:]*',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceFirst(RegExp(r'^(?:سلام|درود)[\s,،:]+'), '')
+        .trim();
+    if (q.isEmpty || q.length > 210 || _notDeviceClock(q)) return null;
+    final clock = RegExp(r'ساعت|چه ساعتی|\b(?:clock|time)\b').hasMatch(q);
+    final date = RegExp(
+      r'تاریخ|روز هفته|چه روز|چندمه|چندمِ|\b(?:date|day of the week)\b',
+    ).hasMatch(q);
+    final current = RegExp(
+      r'الان|امروز|اکنون|هم اکنون|همین حالا|فعلی|'
+      r'دستگاه|گوشی|تبلت|به وقت ایران|به وقت تهران|'
+      r'\b(?:now|current|today|device)\b',
+    ).hasMatch(q);
+    final asks = RegExp(
+      r'چند|چیست|چیه|بگو|اعلام|نمایش|نشون|نشان|'
+      r'چه روز|چه ساعتی|\b(?:what|tell|show)\b',
+    ).hasMatch(q);
+    if (!current || !asks) return null;
+    if (clock && date) return LiveTimeKind.dateTime;
+    if (clock) return LiveTimeKind.clock;
+    if (date) return LiveTimeKind.date;
+    return null;
+  }
+
+  static bool _requestedIran(String question) => RegExp(
+    r'به وقت ایران|به وقت تهران|ساعت ایران|ساعت تهران|'
+    r'iran time|tehran time',
+    caseSensitive: false,
+  ).hasMatch(normalize(question));
+
+  /// Read the device instant. An explicit Iran-time request is formatted at
+  /// the current Asia/Tehran fixed standard offset, not at the device's
+  /// potentially different local offset.
+  static String deviceForQuestion(
+    LiveTimeKind kind,
+    String question, {
+    DateTime Function()? clock,
+  }) => device(kind, clock: clock, iranTime: _requestedIran(question));
+
   /// Conservative matching: other countries' times, historical dates,
   /// sensor values and timing advice remain on their existing routes.
   static LiveTimeKind? intent(String question) {
@@ -36,6 +99,8 @@ class LiveTimeAnswer {
       return LiveTimeKind.sensorUpdate;
     }
     if (sensor) return null;
+    final spoken = _conversationalDeviceIntent(q);
+    if (spoken != null) return spoken;
     if (RegExp(
       r'^(?:منطقه زمانی|تایم زون|timezone|time zone)'
       r'(?: (?:من|دستگاه|گوشی|تبلت|الان|چیست|چیه|چنده|فعلی|current))*$',
@@ -90,22 +155,31 @@ class LiveTimeAnswer {
     'یکشنبه',
   ];
 
-  static String device(LiveTimeKind kind, {DateTime Function()? clock}) {
-    final local = (clock ?? DateTime.now)().toLocal();
+  static String device(
+    LiveTimeKind kind, {
+    DateTime Function()? clock,
+    bool iranTime = false,
+  }) {
+    final instant = (clock ?? DateTime.now)();
+    final local = iranTime
+        ? instant.toUtc().add(const Duration(hours: 3, minutes: 30))
+        : instant.toLocal();
     final date = '${local.year}/${_two(local.month)}/${_two(local.day)}';
     final time =
         '${_two(local.hour)}:${_two(local.minute)}:${_two(local.second)}';
-    final zone =
-        'منطقه زمانی دستگاه: ${local.timeZoneName} '
-        '(${zoneOffset(local.timeZoneOffset)})';
+    final zone = iranTime
+        ? 'منطقه زمانی ایران: Asia/Tehran (UTC+03:30)'
+        : 'منطقه زمانی دستگاه: ${local.timeZoneName} '
+              '(${zoneOffset(local.timeZoneOffset)})';
+    final owner = iranTime ? 'ایران' : 'دستگاه';
     return switch (kind) {
-      LiveTimeKind.clock => 'ساعت دستگاه: $time\n$zone',
+      LiveTimeKind.clock => 'ساعت $owner: $time\n$zone',
       LiveTimeKind.date =>
-        'تاریخ دستگاه (میلادی): $date، '
+        'تاریخ $owner (میلادی): $date، '
             '${weekdays[local.weekday - 1]}\n$zone',
       LiveTimeKind.dateTime =>
-        'ساعت دستگاه: $time\n'
-            'تاریخ دستگاه (میلادی): $date، '
+        'ساعت $owner: $time\n'
+            'تاریخ $owner (میلادی): $date، '
             '${weekdays[local.weekday - 1]}\n$zone',
       LiveTimeKind.zone => zone,
       LiveTimeKind.sensorUpdate => throw ArgumentError(
