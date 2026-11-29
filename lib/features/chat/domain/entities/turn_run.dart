@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../turn_latency.dart';
+
 import '../../../models/domain/entities/model_info.dart';
 import '../../../presets/domain/preset.dart';
 import '../../../settings/domain/entities/inference_settings.dart';
@@ -104,6 +106,7 @@ class TurnRun {
     'nativeLibrary',
     'nativeLibrarySkipped',
     'stages',
+    'latency',
     'lifecycle',
     'finishReason',
     'draftModel',
@@ -122,6 +125,21 @@ class TurnRun {
   /// numeric/boolean and bounded; no filenames, pixels or user prompts.
   static bool _validMetric(String key, Object? value) {
     if (value == null) return false;
+    // R01: never persist arbitrary text or source file names in timing data.
+    if (key == 'latency') {
+      if (value is! Map) return false;
+      const intrinsic = {'untilReportMs', 'firstModelDeltaMs'};
+      return value.entries.every((entry) {
+        final name = entry.key;
+        final ms = entry.value;
+        return name is String &&
+            (intrinsic.contains(name) ||
+                TurnLatency.allowedSteps.contains(name)) &&
+            ms is int &&
+            ms >= 0 &&
+            ms <= 86400000;
+      });
+    }
     if (key == 'visionActive') return value is bool;
     if (key == 'visionPhotoCount') {
       return value is int && value >= 1 && value <= 2;
