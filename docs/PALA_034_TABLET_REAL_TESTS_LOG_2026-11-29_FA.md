@@ -203,3 +203,14 @@
 4. TTS تأییدشدهٔ Hayai/Gyro حفظ شود؛ بدون تغییر اجباری به Piper یا Whisper.
 
 وضعیت: `TTS_GYRO_PASS`، `IMPORTED_VOSK_MODEL_LISTED`، `STT_SELECTION_FAIL`، `ROOT_CAUSE_STRONG_STATIC`، `AUDIO_RECOGNITION_NOT_TESTED`، `CODE_FIX_PENDING`، `APK_UNCHANGED`.
+
+## ارجاع به دستاورد PSH: Pocket Farsi ONNX برای مسیر TTS آینده PALA — ۲۹ نوامبر ۲۰۲۶
+مالک یادآور شد که در پروژهٔ **PSH** صدای Pocket بر پایه ONNX عملاً راه‌اندازی و حتی از بلندگوی هاب شیائومی پخش شده و به تشخیص مالک از Pocket رسمی سبک‌تر است. شواهد گزارش‌شده از اجرای ۲۸ نوامبر PSH روی **Surface/Windows**: `onnxruntime 1.32.0` با CPU Execution Provider؛ محیط مستقل Python، runner `pocket-farsi-onnx/scripts/tts_onnx.py`، گراف‌ها در `model/onnx`، tokenizer/normalize در `model/v2`؛ initialization حدود **۰٫۹۲ ثانیه**، تولید نمونه‌ها **۳٫۵۷ تا ۱۶٫۵۳ ثانیه**، اوج RAM نزدیک **۹۹۸ MiB**؛ دو صدای زن و مرد با گفتار فارسی صحیح، و پخش AAC/HLS از مسیر PSH Radio روی اسپیکر هاب Xiaomi. این ارقام از **PSH/Surface** هستند، **نه** بنچمارک Galaxy Tab S10 Ultra.
+در شاخه نصب‌شده PALA `0.3.4+7` مسیر اجرایی Pocket ONNX در کاتالوگ و `voice_service.dart` وجود ندارد؛ TTS تأییدشده فعلی روی تبلت **HayaiTTS/Gyro** است. از مکالمه پیشین گزارش شده که پورت آزمایشی Pocket ONNX برای Android به مانع اعتبارسنجی `libonnxruntime.so` خورده بود؛ این سابقه باید از کد/Artifact آن آزمایش پیش از اعلام وضعیت قطعی بازیابی شود و به هیچ‌وجه «Pocket نصب و اجراشده روی تبلت» تلقی نشود.
+### تصمیم طراحی پیشنهادی (پیاده‌سازی نشده)
+- **بازاستفاده از مدل، گراف‌ها و مراحل پیش‌پردازش PSH** به‌جای بازسازی خروجی Pocket از صفر؛ بررسی فرمت و تفاوت اجرای Python/Windows و Android ABI/ONNX Runtime/Memory.
+- ساخت و آزمایش یک **آداپتور Pocket ONNX اختیاری** برای TTS مستقل PALA، بدون تغییر موتور STT و بدون دانلود خودکار.
+- حفظ Gyro به‌عنوان **صدای پیش‌فرض کارآمد و Rollback مطمئن** تا وقتی Pocket روی تبلت با اینترنت خاموش، متن فارسی واقعی، پخش از خود تبلت، زمان شروع پخش، RAM، مصرف انرژی و کیفیت موفق شود.
+- تشخیص تفاوت **TTS محلی روی Android** و **TTS روی Surface + انتقال صوت شبکه محلی به Xiaomi**؛ موفقیت دومی، استقلال تبلت از Surface و شبکه را ثابت نمی‌کند.
+- یکپارچه‌سازی با همان APK اصلاحیه جامع، نه نسخه‌های نصبی مکرر؛ بدون حذف مدل‌ها، کتابخانه دانش، چت‌ها یا تنظیمات.
+**STATUS:** PSH_POCKET_ONNX_SURFACE_PLAYBACK=CONFIRMED_FROM_PRIOR_REPORT، PALA_POCKET_NATIVE_ANDROID=NOT_VERIFIED، PALA_GYRO_TTS=PASS، IMPLEMENTATION=NOT_STARTED_IN_CURRENT_BRANCH.
