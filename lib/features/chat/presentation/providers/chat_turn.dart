@@ -202,6 +202,9 @@ class _Turn {
     summarizedIds: summarizedIds,
   );
 
+  /// R01: independent durations; persisted only in the existing run report.
+  final latency = TurnLatency();
+
   /// PERF-01: wall time per research stage, reported with the metrics.
   final stages = <String, int>{};
   final stageClock = Stopwatch()..start();
