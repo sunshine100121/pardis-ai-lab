@@ -185,3 +185,21 @@
 - **BUG_CONFIRMED_SOURCE:** در بخش دانلود مدل استاندارد `Vosk · 51 MB` پیام `FormatException: Choose a single .gguf filename.` دیده می‌شود. علت مستقیماً در کد است: `VoiceModels.voskPersian.files.single.fileName = 'vosk-model-small-fa-0.42.zip'`، `VoiceModelsNotifier.download` به `DownloadManager.download` می‌دهد و `DownloadManager` از `ModelStorage.modelFile(fileName)` می‌گذرد؛ ولی `ModelStorage.fileExtensions` **پسوند .zip را قبول نمی‌کند** و FormatException با متن قدیمی GGUF می‌دهد. این **اشکال در قرارداد فایل downloaderِ بستهٔ صوتی** است؛ ربطی به اعتبار فایل GGUF Qwen یا نقص ZIP واردشده ندارد.
 - **اصلاح آتی:** اجازه ZIP صرفاً برای بسته صوتی با نام/منشأ و SHA256 مقید، کنترل مسیر و سقف حجم/استخراج امن؛ یا جداسازی resolver امن archive صوتی از ورودی مدل GGUF. پیام خطای واضح فارسی، حفظ امنیت فایل و عدم بازکردن دانلودهای نامجاز؛ آزمون regression برای stock Vosk 51MB و voice packهای دیگر. هیچ دانلود خودکار یا پاک‌کردن مدل جاری انجام نشود.
 - **وضعیت:** TTS_ANDROID_HAYAI_GYRO=PASS_ON_DEVICE, CHAT_READ_ALOUD=PASS_ON_DEVICE, STT_VOSK_IMPORTED=LISTED_NOT_TESTED, STOCK_VOSK_DOWNLOAD=FAIL_CONFIRMED_SOURCE, FULL_STT_QWEN_TTS_LOOP=NOT_VERIFIED.
+
+## آزمون انتخاب مدل واردشده Vosk — خطای اعتبارسنجی شناسه (۲۹ نوامبر ۲۰۲۶)
+شاهد تبلت: پس از لمس تراشه `vosk-model-small-fa-0.42.zip` در «مدل‌های Vosk دلخواه»، در زیر بخش خطا ظاهر شد: `FormatException: شناسه موتور/مدل گفتار معتبر نیست`. دکمه «آزمایش شنیدن» همچنان غیرفعال و وضعیت «هیچ موتور فارسی آماده نیست» گزارش شد. TTS Hayai/Gyro سالم و انتخاب‌شده باقی مانده است.
+
+### تشخیص کد و شدت اطمینان
+- `VoskLocalModels.importZip`، `id = sha256(file).substring(0,16)` می‌سازد؛ شناسه شانزده‌کاراکتری **هگزادسیمال** است، بنابراین می‌تواند با رقم `0–9` شروع شود.
+- `VoskLocalModel.selectionId` شناسه را به‌شکل `stt:vosk:<hash16>` می‌سازد.
+- `VoiceChoiceStorage.choose` آن را با `VoiceEngineSelection.parse` اعتبارسنجی می‌کند.
+- `voice_engine_selection.dart`: الگوی `r'^(stt|tts):([a-z][a-z0-9_-]{0,31}):([a-z][a-z0-9._-]{0,47})$'` **برای شناسه مدل نیز حرف a-z اول را اجباری می‌کند**، در حالی که هش Vosk ممکن است با عدد شروع شود. بنابراین مدل صحیح پس از واردکردن در فهرست ظاهر می‌شود اما انتخاب آن برای بخشی از هش‌ها با `FormatException` رد می‌شود. منشأ خطای نشان‌داده‌شده از این مسیر **با اطمینان بالا** است؛ خود شناسه هش ذخیره‌شده از تصویر در دسترس نیست تا رقم اول مورد خاص قطعاً تأیید شود.
+- خطای متفاوت دانلود استاندارد ZIP در `ModelStorage.modelFile` (نپذیرفتن `.zip`) نیز به‌طور مستقل پابرجاست.
+
+### اصلاح یکپارچه ضروری
+1. تفکیک اعتبارسنجی شناسه **adapter** (با حرف آغاز شود) از شناسه **model** (باید شروع عددی برای SHA256 معتبر باشد). الگو/مهاجرت نگهداری را برای `stt:vosk:<hex16>` و `stt:sherpa-ctc:<hex16>` و `tts:piper:<hex16>` آزمایش کنید؛ از پذیرش کاراکتر ناامن، مسیر، فاصله یا رشته بیش‌ازحد جلوگیری شود.
+2. تست‌های رگرسیونی برای شناسه مدل آغازشده با رقم، آغازشده با حرف، ورودی ناقص و adapter نامعتبر، حفظ انتخاب پس از restart و اجرای Vosk واردشده تا دریافت `onFinal`.
+3. پس از اصلاح بدون دانلود/حذف مجدد مدل قبلی، کاربر فقط مدل موجود را انتخاب کند. این آزمون فعلی با وضعیت `STT_TEST_BLOCKED_BY_SELECTION_VALIDATION` ثبت شد؛ اصرار بر لمس مجدد یا نصب ZIP دیگر بی‌فایده است.
+4. TTS تأییدشدهٔ Hayai/Gyro حفظ شود؛ بدون تغییر اجباری به Piper یا Whisper.
+
+وضعیت: `TTS_GYRO_PASS`، `IMPORTED_VOSK_MODEL_LISTED`، `STT_SELECTION_FAIL`، `ROOT_CAUSE_STRONG_STATIC`، `AUDIO_RECOGNITION_NOT_TESTED`، `CODE_FIX_PENDING`، `APK_UNCHANGED`.
