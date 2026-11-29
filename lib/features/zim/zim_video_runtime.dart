@@ -23,6 +23,35 @@ abstract final class ZimVideoRuntime {
     return fa >= 2 && fa >= latin * 2;
   }
 
+  /// Shared by real Sherpa ASR and fixture tests: Persian speech does
+  /// not require Qwen; foreign speech needs an explicitly available LOCAL
+  /// translator. Never label Latin-only output as Persian subtitles.
+  static Future<String?> captionFromRecognition(
+    String recognized,
+    String? language, {
+    Future<String?> Function(String)? translateForeign,
+    bool Function()? cancelled,
+  }) async {
+    if (cancelled?.call() == true) {
+      throw StateError('پردازش گفتار متوقف شد.');
+    }
+    final text = recognized.trim();
+    if (text.isEmpty) return null;
+    if (isPersianTranscript(text, language)) return text;
+    if (translateForeign == null) {
+      throw StateError('برای گفتار غیرفارسی، Qwen آفلاین آماده نیست.');
+    }
+    final translated = (await translateForeign(text))?.trim();
+    if (cancelled?.call() == true) {
+      throw StateError('پردازش گفتار متوقف شد؛ متن ناقص ذخیره نشد.');
+    }
+    if (translated == null || translated.isEmpty ||
+        !RegExp(r'[\u0600-\u06FF]').hasMatch(translated)) {
+      throw StateError('ترجمه فارسی معتبر برنگشت؛ زیرنویس ذخیره نشد.');
+    }
+    return translated;
+  }
+
   static Future<String?> translateToPersian(
     String source,
     LlamaEngine engine,
@@ -168,20 +197,17 @@ abstract final class ZimVideoRuntime {
             heard?.text.trim() ?? '',
           );
           if (original.isEmpty) continue;
-          final alreadyPersian =
-              isPersianTranscript(original, heard?.language);
-          if (!alreadyPersian &&
-              (modelFamily == null || settings == null ||
-                  !engine.isLoaded || engine.isBusy)) {
-            throw StateError('گفتار غیرفارسی شناسایی شد؛ برای ترجمه، '
-                'ابتدا Qwen آفلاین را آماده کنید.');
-          }
-          final translated = alreadyPersian
-              ? original
-              : await translateToPersian(
-                  original, engine, modelFamily!, settings!,
-                  cancelled: cancelled,
-                );
+          final translated = await captionFromRecognition(
+            original, heard?.language,
+            cancelled: cancelled,
+            translateForeign: modelFamily == null || settings == null ||
+                    !engine.isLoaded || engine.isBusy
+                ? null
+                : (text) => translateToPersian(
+                    text, engine, modelFamily, settings,
+                    cancelled: cancelled,
+                  ),
+          );
           if (translated == null || translated.trim().isEmpty) continue;
           cues.add(
             ZimSubtitleCue(
