@@ -35,7 +35,9 @@ class ZimLibraryReader {
   }
 
   /// Page is an offset into the title ordered list, not a full RAM copy.
-  Future<List<ZimEntry>> titles({int offset = 0, int count = 30}) async {
+  Future<({List<ZimEntry> entries, int next, bool hasMore})> titles({
+    int offset = 0, int count = 30,
+  }) async {
     final z = await archive;
     if (offset < 0 || count < 1 || count > 50) {
       throw ArgumentError('Invalid title page');
@@ -43,14 +45,19 @@ class ZimLibraryReader {
     final results = <ZimEntry>[];
     // Bound the scan even when the archive contains many non-article files.
     final stop = (offset + count * 12).clamp(offset, z.titleCount);
+    var next = offset;
     for (var i = offset; i < stop && results.length < count; i++) {
+      next = i + 1;
       final entry = await z.entryByTitleIndex(i);
       if (entry.namespace == 'C' || entry.namespace == 'A') {
         if (entry.isArticle || entry.redirect != null) results.add(entry);
       }
     }
-    return results;
+    return (entries: results, next: next, hasMore: next < z.titleCount);
   }
+
+  Future<List<ZimEntry>> searchTitles(String text) =>
+      archive.then((z) => z.titlesStartingWith(text));
 
   Future<ZimEntry?> find(String text) async {
     final q = text.trim();
