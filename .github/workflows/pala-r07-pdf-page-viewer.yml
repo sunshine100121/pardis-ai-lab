@@ -1,0 +1,50 @@
+name: PALA R07 verified PDF page viewer (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r07-pdf-page-viewer.yml
+      - lib/features/knowledge/folder_library.dart
+      - lib/features/knowledge/pdf_cited_page.dart
+      - lib/features/chat/presentation/widgets/chat_bubble.dart
+      - test/pala_r07_pdf_scope_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  viewer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Check offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Resolve existing locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format only touched Dart on runner
+        run: |
+          dart format lib/features/knowledge/folder_library.dart lib/features/knowledge/pdf_cited_page.dart lib/features/chat/presentation/widgets/chat_bubble.dart test/pala_r07_pdf_scope_test.dart
+      - name: Analyze new viewer and source guard
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/knowledge/folder_library.dart lib/features/knowledge/pdf_cited_page.dart lib/features/chat/presentation/widgets/chat_bubble.dart test/pala_r07_pdf_scope_test.dart
+      - name: Prepare native PDFium for actual PDF fixture
+        run: |
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
+      - name: Test exact PDF page access and regression
+        run: flutter test --concurrency=1 test/pala_r07_pdf_scope_test.dart test/zim_multilingual_source_route_test.dart
+      - name: Confirm no APK or dependency changes
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R07_VIEWER_SOURCE=PASS; APK_BUILT=NO; TABLET_ACCEPTANCE=PENDING'
