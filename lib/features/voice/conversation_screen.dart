@@ -326,7 +326,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
 
   /// Every answer's TTS has a distinct generation. Previous completion,
   /// cancellation and late provider events may not start a new recording.
-  int _systemListenEpoch = 0;
+  final _finalGate = ConversationFinalGate();
   DateTime? _listeningStartedAt;
   DateTime? _questionStartedAt;
   Duration? _lastSttDuration;
@@ -436,7 +436,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
 
   void _stopAll() {
     _systemAudioEpoch++;
-    _systemListenEpoch++;
+    _finalGate.cancel();
     _systemAudioEnded = false;
     unawaited(_ears?.stop());
     if (_natural) unawaited(VoiceAudioChannel.conversation(false));
@@ -1088,8 +1088,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
       isThinking: _phase == ConversationPhase.thinking || _turn,
       chatGenerating: ref.read(chatProvider).isGenerating,
     )) return;
-    final listenEpoch = ++_systemListenEpoch;
-    var delivered = false;
+    final listenEpoch = _finalGate.begin();
     _listeningStartedAt = DateTime.now();
     _set(() {
       _phase = ConversationPhase.listening;
@@ -1101,14 +1100,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
         await _voice.listen(
           onDeviceOnly: true,
           onText: (text) {
-            if (_closed || _away || listenEpoch != _systemListenEpoch ||
-                delivered) return;
+            if (_closed || _away || !_finalGate.isCurrent(listenEpoch) ||
+                _finalGate.delivered) return;
             _set(() => _userCaption = text);
           },
           onFinal: (text) {
-            if (_closed || _away || listenEpoch != _systemListenEpoch ||
-                delivered || _muted) return;
-            delivered = true;
+            if (_closed || _away || !_finalGate.isCurrent(listenEpoch) ||
+                _finalGate.delivered || _muted) return;
+            if (!_finalGate.accept(listenEpoch, text)) return;
             final prompt = PersianSttPolicy.finalPrompt(text);
             final began = _listeningStartedAt;
             _lastSttDuration = began == null
@@ -1122,7 +1121,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
             }
             unawaited(_ask(prompt).catchError((Object error, StackTrace trace) {
               Logger('voice').warning('Local voice turn failed', error, trace);
-              if (_closed || listenEpoch != _systemListenEpoch) return;
+              if (_closed || !_finalGate.isCurrent(listenEpoch)) return;
               _turn = false;
               _set(() {
                 _phase = ConversationPhase.idle;
@@ -1131,7 +1130,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
             }));
           },
         );
-        if (_closed || listenEpoch != _systemListenEpoch || delivered) return;
+        if (_closed || !_finalGate.isCurrent(listenEpoch) || _finalGate.delivered) return;
         final current = ref.read(voiceProvider);
         if (!current.listening) {
           _set(() {
@@ -1142,7 +1141,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
         }
       } catch (error, stack) {
         Logger('voice').warning('Offline microphone failed', error, stack);
-        if (_closed || listenEpoch != _systemListenEpoch) return;
+        if (_closed || !_finalGate.isCurrent(listenEpoch)) return;
         _set(() {
           _phase = ConversationPhase.idle;
           _notice = 'شروع شنیدن آفلاین ممکن نشد؛ مجوز میکروفون و مدل Vosk را بررسی کنید.';
@@ -1173,7 +1172,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
   void _stopAnswer() {
     {
       _systemAudioEpoch++;
-      _systemListenEpoch++;
+      _finalGate.cancel();
       _systemAudioEnded = false;
       _systemAudioError = null;
       _held = null;
@@ -1211,7 +1210,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
   Future<void> _toggleMute() async {
     AppHaptics.tick();
     final mute = !_muted;
-    if (mute) _systemListenEpoch++;
+    if (mute) _finalGate.cancel();
     _set(() => _muted = mute);
     if (_natural) {
       if (mute) {
