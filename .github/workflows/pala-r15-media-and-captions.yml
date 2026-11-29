@@ -6,11 +6,15 @@ on:
     paths:
       - .github/workflows/pala-r15-media-and-captions.yml
       - lib/features/zim/zim_video_page.dart
+      - lib/features/zim/zim_video_selection.dart
+      - lib/features/zim/zim_library_reader.dart
+      - lib/features/zim/zim_library_reader_page.dart
       - lib/features/zim/zim_video_runtime.dart
       - lib/features/zim/zim_caption_cache.dart
       - lib/features/zim/zim_subtitles.dart
       - test/pala_r15_caption_integrity_test.dart
       - test/pala_r14_video_reader_test.dart
+      - test/zim_video_subtitles_test.dart
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,10 +36,10 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Format ephemeral runner only
         run: |
-          dart format lib/features/zim/zim_caption_cache.dart lib/features/zim/zim_video_page.dart lib/features/zim/zim_video_runtime.dart test/pala_r15_caption_integrity_test.dart
+          dart format lib/features/zim/zim_video_selection.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/zim/zim_caption_cache.dart lib/features/zim/zim_video_page.dart lib/features/zim/zim_video_runtime.dart test/pala_r15_caption_integrity_test.dart
       - name: Analyze R15 code
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_caption_cache.dart lib/features/zim/zim_video_page.dart lib/features/zim/zim_video_runtime.dart test/pala_r15_caption_integrity_test.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/zim/zim_video_selection.dart lib/features/zim/zim_library_reader.dart lib/features/zim/zim_library_reader_page.dart lib/features/zim/zim_caption_cache.dart lib/features/zim/zim_video_page.dart lib/features/zim/zim_video_runtime.dart test/pala_r15_caption_integrity_test.dart
       - name: Local movie security, Persian captions and cancellation
         run: |
           flutter test --concurrency=1 test/pala_r15_caption_integrity_test.dart test/pala_r14_video_reader_test.dart test/zim_video_subtitles_test.dart
