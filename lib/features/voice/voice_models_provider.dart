@@ -122,7 +122,9 @@ class VoiceModelsNotifier extends Notifier<VoiceModelsState> {
       await DownloadJobs.add(pack.downloadKey);
       for (final f in pack.files) {
         check();
-        final exists = await ModelStorage.exists(f.fileName);
+        final exists = pack.id == VoiceModels.voskPersian.id
+            ? await (await VoskOfficialDownload.resolve(f.fileName)).exists()
+            : await ModelStorage.exists(f.fileName);
         check();
         if (exists) {
           done += f.sizeBytes;
