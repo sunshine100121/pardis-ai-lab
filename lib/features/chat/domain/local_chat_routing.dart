@@ -1,4 +1,5 @@
 import '../../tools/phone_actions.dart';
+import 'chat_history_recall.dart';
 import 'retrieval_plan.dart';
 
 /// R02: conservative, deterministic source decision for a *new* chat turn.
@@ -32,6 +33,11 @@ class LocalChatRouting {
       return LocalChatRoute.sourceAware;
     }
 
+    // R08: recalling an earlier turn in THIS conversation is not a request
+    // for external facts, ZIM, PDFs or long-term memory.
+    if (ChatHistoryRecall.asksAboutThisChat(input)) {
+      return LocalChatRoute.modelOnly;
+    }
     if (RetrievalPlan.greetingOnly(input) || _persianGreeting(q)) {
       return LocalChatRoute.modelOnly;
     }
