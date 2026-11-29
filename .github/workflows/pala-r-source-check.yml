@@ -63,10 +63,6 @@ jobs:
             git config user.name 'PALA CI'
             git config user.email 'actions@users.noreply.github.com'
             git commit -m 'style(pala-r02): apply Dart formatting [skip ci]'
-            # Rebase this format-only commit if an independent reviewed source
-            # edit landed during checkout; never force-push or overwrite it.
-            git fetch origin pala/integrated-m01-m06-tablet-2026-11-23
-            git rebase origin/pala/integrated-m01-m06-tablet-2026-11-23
             git push origin HEAD:refs/heads/pala/integrated-m01-m06-tablet-2026-11-23
           fi
       - name: Analyze R01/R02 source, routing, chat and tests
