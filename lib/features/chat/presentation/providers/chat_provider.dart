@@ -113,6 +113,7 @@ import '../../../retrieval/domain/primary_discovery.dart';
 import '../../../retrieval/domain/wikipedia_sources.dart';
 import '../../../retrieval/domain/subject_terms.dart';
 import '../../domain/turn_prompts.dart';
+import '../../domain/turn_latency.dart';
 import '../../domain/turn_policy.dart';
 import '../../domain/project_knowledge_policy.dart';
 import '../../domain/online_permission_policy.dart';
@@ -798,7 +799,10 @@ class ChatNotifier extends _ChatBase
       '${resume != null ? ', resuming' : ''}',
     );
     try {
-      final asked = await _prepareTurn(t);
+      final asked = await t.latency.measure(
+        'prepareMs',
+        () => _prepareTurn(t),
+      );
       if (asked == null) return t.accepted;
       // M17: a text-only Qwen must NEVER invent what a photo shows.
       // This check happens after saving the owner's message, and before
@@ -912,18 +916,33 @@ class ChatNotifier extends _ChatBase
           return t.accepted;
         }
       }
-      final planned = await _planRetrieval(t, asked.user);
+      final planned = await t.latency.measure(
+        'routingMs',
+        () => _planRetrieval(t, asked.user),
+      );
       if (planned == null) return t.accepted;
-      final found = await _lookUp(t, asked, planned);
+      final found = await t.latency.measure(
+        'webLookupMs',
+        () => _lookUp(t, asked, planned),
+      );
       if (found == null) return t.accepted;
-      final prompt = await _assemblePrompt(t, asked.user, planned, found);
+      final prompt = await t.latency.measure(
+        'promptAssemblyMs',
+        () => _assemblePrompt(t, asked.user, planned, found),
+      );
       if (prompt == null) return t.accepted;
-      await _startAnswer(t, prompt);
+      await t.latency.measure(
+        'startAnswerMs',
+        () => _startAnswer(t, prompt),
+      );
       if (t.offlineRefusal != null) {
         t.appAnswer = t.offlineRefusal;
         t.replaceAnswer(t.offlineRefusal!);
       } else {
-        await _runRounds(t, prompt);
+        await t.latency.measure(
+          'generationAndToolsMs',
+          () => _runRounds(t, prompt),
+        );
         await _searchAfterRecall(t, asked, planned);
       }
     } catch (e, stack) {
@@ -1146,11 +1165,13 @@ class ChatNotifier extends _ChatBase
     }
     t.settings = settings;
     if (t.directTime) {
+      t.latency.add('modelLoadMs', 0);
       // Do not allocate or load Qwen for a simple clock or read-only sensor
       // timestamp. A null model also prevents automatic model-based naming
       // or learning during the direct reply.
       t.stage('loadMs');
     } else if (settings.usesRemote) {
+      t.latency.add('modelLoadMs', 0);
       // The user's own server does the inference; no local model needed.
       t.engine = ref.read(remoteEngineProvider);
       final model = ModelInfo(
@@ -1179,18 +1200,21 @@ class ChatNotifier extends _ChatBase
       // used as it is (audit P1-18).
       // Preserve the protected native/runtime baseline: only UI-initiated
       // model allocations share the existing admission queue.
-      await MemoryAdmission.shared.run(
-        () => manager.loadModel(
-          model,
-          forChat: true,
-          settings: settings,
-          onLoadStart: () => state = state.copyWith(isLoadingModel: true),
-          // The projector loads only for a chat with a photo in it.
-          vision:
-              t.attachments.any((a) => a.isImage) ||
-              state.messages.any(
-                (m) => isLive(m) && m.attachments.any((a) => a.isImage),
-              ),
+      await t.latency.measure(
+        'modelLoadMs',
+        () => MemoryAdmission.shared.run(
+          () => manager.loadModel(
+            model,
+            forChat: true,
+            settings: settings,
+            onLoadStart: () => state = state.copyWith(isLoadingModel: true),
+            // The projector loads only for a chat with a photo in it.
+            vision:
+                t.attachments.any((a) => a.isImage) ||
+                state.messages.any(
+                  (m) => isLive(m) && m.attachments.any((a) => a.isImage),
+                ),
+          ),
         ),
       );
       t.stage('loadMs');
@@ -1933,31 +1957,37 @@ class ChatNotifier extends _ChatBase
           .where((p) => p.id == _projectId)
           .firstOrNull;
       final projectSourceIds = project?.sourceIds.toSet() ?? <String>{};
-      final route = ZimMultilingualSourceRoute.choose(
-        input,
-        await localKnowledge.library.state(),
-        projectAllowed: _projectId == null ? null : projectSourceIds,
+      final route = await t.latency.measure(
+        'sourceRoutingMs',
+        () async => ZimMultilingualSourceRoute.choose(
+          input,
+          await localKnowledge.library.state(),
+          projectAllowed: _projectId == null ? null : projectSourceIds,
+        ),
       );
       final localScope =
           route.sourceIds ?? (_projectId == null ? null : projectSourceIds);
       // Explicit ONLY refers to a real owner-approved file. Never fall back
       // to another PDF/ZIM, general HA readings, or old project sources.
-      final local = route.exclusive
-          ? await localKnowledge.library.searchDetailed(
-              input,
-              sourceIds: localScope,
-            )
-          : _projectId == null
-          ? route.sourceIds == null
-                ? await localKnowledge.searchDetailed(input)
-                : await localKnowledge.searchDetailedScoped(
-                    input,
-                    sourceIds: localScope,
-                  )
-          : await localKnowledge.searchProject(
-              input,
-              sourceIds: localScope ?? projectSourceIds,
-            );
+      final local = await t.latency.measure(
+        'directSourceSearchMs',
+        () async => route.exclusive
+            ? await localKnowledge.library.searchDetailed(
+                input,
+                sourceIds: localScope,
+              )
+            : _projectId == null
+            ? route.sourceIds == null
+                  ? await localKnowledge.searchDetailed(input)
+                  : await localKnowledge.searchDetailedScoped(
+                      input,
+                      sourceIds: localScope,
+                    )
+            : await localKnowledge.searchProject(
+                input,
+                sourceIds: localScope ?? projectSourceIds,
+              ),
+      );
       if (_cancelled || !_alive) return null;
       final indexedSources = <SearchResult>[];
       final indexedChecks = <Map<String, dynamic>>[];
@@ -1996,19 +2026,22 @@ class ChatNotifier extends _ChatBase
         try {
           final storage = await ref.read(zimIndexStorageProvider.future);
           if (storage != null && !_cancelled && _alive) {
-            final indexed =
-                await ZimIndexedProjectSearch(
-                  localKnowledge.library,
-                  storage,
-                ).search(
-                  question: input,
-                  sourceIds: indexedSourceIds,
-                  allowed: allowed,
-                  cancelled: () => _cancelled || !_alive,
-                  engine: engine,
-                  settings: settings,
-                  fallbackTemplate: model.family.fallbackTemplate,
-                );
+            final indexed = await t.latency.measure(
+              'indexedSearchMs',
+              () => ZimIndexedProjectSearch(
+                localKnowledge.library,
+                storage,
+              ).search(
+                question: input,
+                sourceIds: indexedSourceIds,
+                allowed: allowed,
+                cancelled: () => _cancelled || !_alive,
+                engine: engine,
+                settings: settings,
+                fallbackTemplate: model.family.fallbackTemplate,
+                onTranslationElapsed: (ms) => t.latency.add('translationMs', ms),
+              ),
+            );
             indexedSources.addAll(indexed.sources);
             if (indexed.incomplete > 0 || indexed.skipped > 0) {
               indexedChecks.add({
@@ -2093,6 +2126,9 @@ class ChatNotifier extends _ChatBase
         t.offlineRefusal =
             'منابع پروژه هنگام جست‌وجو تغییر کردند؛ لطفاً دوباره درخواست کنید.';
       }
+      // Source-file timing is reported separately from wall-clock search;
+      // these values overlap and are never summed into a total.
+      t.latency.fromOfflineChecks(local.checks);
       t.offlineRead = local.toJson(
         requiredEncyclopedia:
             route.exclusive || ZimWikipedia.requiresEncyclopedia(input),
@@ -2665,6 +2701,7 @@ class ChatNotifier extends _ChatBase
           break;
         }
         sent = true;
+        final modelRoundClock = Stopwatch()..start();
         try {
           await for (final event in _turns.stream(
             t.lease,
@@ -2698,6 +2735,7 @@ class ChatNotifier extends _ChatBase
             ),
           )) {
             if (event is! TextDelta) continue;
+            if (event.text.isNotEmpty) t.latency.firstModelDelta();
             t.parser!.add(event.text);
             if (_cancelled) engine.cancel();
             if (++pieces % 24 == 0 &&
@@ -2735,6 +2773,7 @@ class ChatNotifier extends _ChatBase
             }
           }
         } finally {
+          t.latency.add('generationMs', modelRoundClock.elapsedMilliseconds);
           final prompt = (engine.metrics['promptTokens'] as num?)?.toInt() ?? 0;
           final generated = (engine.metrics['tokens'] as num?)?.toInt() ?? 0;
           budget?.charge(prompt, generated);
@@ -3515,6 +3554,7 @@ class ChatNotifier extends _ChatBase
                   model: model,
                   metrics: {
                     ...?t.metrics,
+                    'latency': t.latency.snapshot(),
                     'lifecycle': t.lease.trace,
                     if (modelKnowledge) 'modelKnowledge': true,
                     if (t.aboutUser != null ||
@@ -3788,6 +3828,7 @@ class ChatNotifier extends _ChatBase
         if (budget != null) 'operationTokens': budget.usedTokens,
         'evidenceAudit': EvidenceAudit.check(answer, t.sourceTexts()).toJson(),
         'stages': {...t.stages, 'generateMs': t.stageClock.elapsedMilliseconds},
+        'latency': t.latency.snapshot(),
         'batterySaver': ?saverReason,
         'queries': ?t.searchQueries,
         if (t.searchQueries != null)
