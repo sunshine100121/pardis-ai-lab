@@ -198,6 +198,8 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
   late final Future<void> _ready;
   late List<ZimSubtitleCue> _cues;
   bool _busy = false, _cancel = false, _translated = false, _fullText = false;
+  bool _captionsVisible = true;
+  double _playbackSpeed = 1;
   String? _error;
   int _parts = 0, _lastTick = -1;
 
@@ -351,7 +353,7 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
                   child: Stack(
                     children: [
                       Positioned.fill(child: VideoPlayer(_player)),
-                      if (current != null)
+                      if (_captionsVisible && current != null)
                         Positioned(
                           bottom: 6,
                           left: 8,
@@ -382,6 +384,26 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
                       value.isPlaying ? Icons.pause : Icons.play_arrow,
                     ),
                   ),
+                  IconButton(
+                    tooltip: '۱۰ ثانیه عقب',
+                    onPressed: () => _player.seekTo(
+                      value.position - const Duration(seconds: 10) <
+                              Duration.zero
+                          ? Duration.zero
+                          : value.position - const Duration(seconds: 10),
+                    ),
+                    icon: const Icon(Icons.replay_10),
+                  ),
+                  IconButton(
+                    tooltip: '۱۰ ثانیه جلو',
+                    onPressed: () => _player.seekTo(
+                      value.position + const Duration(seconds: 10) >
+                              value.duration
+                          ? value.duration
+                          : value.position + const Duration(seconds: 10),
+                    ),
+                    icon: const Icon(Icons.forward_10),
+                  ),
                   Expanded(
                     child: Slider(
                       min: 0,
@@ -394,6 +416,38 @@ class ZimMovieScreenState extends ConsumerState<ZimMovieScreen> {
                     ),
                   ),
                   Text(ZimSubtitles.clock(value.position)),
+                ],
+              ),
+            if (value.isInitialized)
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => setState(
+                      () => _captionsVisible = !_captionsVisible),
+                    icon: Icon(_captionsVisible
+                        ? Icons.closed_caption : Icons.closed_caption_off),
+                    label: Text(_captionsVisible
+                        ? 'پنهان‌کردن زیرنویس' : 'نمایش زیرنویس'),
+                  ),
+                  PopupMenuButton<double>(
+                    tooltip: 'سرعت پخش',
+                    onSelected: (speed) async {
+                      await _player.setPlaybackSpeed(speed);
+                      if (mounted) setState(() => _playbackSpeed = speed);
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 0.75, child: Text('۰٫۷۵ برابر')),
+                      PopupMenuItem(value: 1.0, child: Text('عادی')),
+                      PopupMenuItem(value: 1.25, child: Text('۱٫۲۵ برابر')),
+                      PopupMenuItem(value: 1.5, child: Text('۱٫۵ برابر')),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text('سرعت ${_playbackSpeed}×'),
+                    ),
+                  ),
                 ],
               ),
             const SizedBox(height: 12),
