@@ -33,7 +33,18 @@ abstract final class ZimVideoSelection {
         uri.hasQuery ||
         uri.userInfo.isNotEmpty)
       return null;
-    if (uri.pathSegments.any((s) => s == '..' || s == '.')) return null;
+    final segments = uri.pathSegments;
+    if (segments.any((s) => s == '.' || s == '..')) {
+      // Kiwix archives often use ../I/movie.mp4 from C/article.
+      // Permit precisely one leading parent hop into an archive namespace;
+      // no arbitrary traversal or fallback to a filesystem/network path.
+      if (segments.length < 3 ||
+          segments.first != '..' ||
+          !const {'I', 'C', 'A'}.contains(segments[1]) ||
+          segments.skip(1).any((s) => s == '.' || s == '..')) {
+        return null;
+      }
+    }
     return (caption ? _captionExt : _videoExt).hasMatch(uri.path)
         ? uri.path
         : null;
