@@ -72,10 +72,14 @@ void main() {
       reserveBytes: 1,
       availableBytes: () async => 16 * 1024 * 1024,
     );
-    await ZimIndexService(
-      library,
-      storage,
-    ).run(uri: 'garden.zim', allowed: () => true);
+    // The indexing service yields to real event-loop turns between batches;
+    // testWidgets' fake time cannot advance an awaited delayed future.
+    await tester.runAsync(() async {
+      await ZimIndexService(
+        library,
+        storage,
+      ).run(uri: 'garden.zim', allowed: () => true);
+    });
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -91,7 +95,7 @@ void main() {
     expect(find.textContaining('پیمایش تکمیل شده'), findsOneWidget);
     expect(find.textContaining('ردشده:'), findsOneWidget);
     // The original lightweight folder index and text index are independent.
-    expect(find.textContaining('حجم نمایهٔ مشتق‌شده'), findsOneWidget);
+    expect(find.textContaining('حجم نمایه سبکِ پوشه'), findsOneWidget);
   });
 
   testWidgets('project citation opens only its selected archive', (
