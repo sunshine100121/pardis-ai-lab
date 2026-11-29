@@ -61,7 +61,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final dir = await Directory.systemTemp.createTemp('pala-r11-ui-');
     addTearDown(() => dir.delete(recursive: true));
-    final folder = FixtureFolder({'garden.zim': persianZim(englishGarden: true)});
+    final folder = FixtureFolder({
+      'garden.zim': persianZim(englishGarden: true),
+    });
     final library = FolderLibrary(access: folder);
     await library.refresh();
     final storage = ZimIndexStorage(
@@ -70,10 +72,10 @@ void main() {
       reserveBytes: 1,
       availableBytes: () async => 16 * 1024 * 1024,
     );
-    await ZimIndexService(library, storage).run(
-      uri: 'garden.zim',
-      allowed: () => true,
-    );
+    await ZimIndexService(
+      library,
+      storage,
+    ).run(uri: 'garden.zim', allowed: () => true);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

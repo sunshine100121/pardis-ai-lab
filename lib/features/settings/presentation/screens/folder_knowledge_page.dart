@@ -99,7 +99,9 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
             setState(() {
               _workingProgress = ZimIndexOverviewItem(
                 ZimIndexStage.paused,
-                cursor: cursor, total: total, skipped: skipped,
+                cursor: cursor,
+                total: total,
+                skipped: skipped,
               );
               _indexMessage =
                   'نمایه‌سازی: $cursor از $total مدخل؛ موارد ردشده: $skipped';
@@ -366,99 +368,114 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
             'نمایه‌سازی متن دانشنامه با انتخاب شما انجام می‌شود و فایل اصلی را کپی نمی‌کند. سقف فضای پایگاه انتخابی است؛ ممکن است نمایه ناتمام بماند یا برخی مقاله‌ها رد شوند.',
           ),
           for (final f in files)
-            Builder(builder: (context) {
-              final isZim = (f['name'] as String).toLowerCase().endsWith('.zim');
-              final id = FolderLibrary.sourceId(f['uri'] as String);
-              final progress = _indexingUri == f['uri'] && _workingProgress != null
-                  ? _workingProgress!
-                  : _overview[id] ?? ZimIndexOverview.notStarted;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-            SwitchListTile(
-              title: Text(f['name'] as String),
-              secondary: (f['name'] as String).toLowerCase().endsWith('.zim')
-                  ? IconButton(
-                      key: ValueKey(
-                        'index-${FolderLibrary.sourceId(f['uri'] as String)}',
-                      ),
-                      tooltip: 'نمایه‌سازی متن دانشنامه',
-                      icon: const Icon(Icons.manage_search),
-                      onPressed: _busy || f['enabled'] != true
-                          ? null
-                          : () => _indexArchive(f['uri'] as String),
-                    )
-                  : (f['name'] as String).toLowerCase().endsWith('.pdf')
-                  ? IconButton(
-                      key: ValueKey(
-                        'pdf-index-${FolderLibrary.sourceId(f['uri'] as String)}',
-                      ),
-                      tooltip: 'نمایه‌سازی همه صفحات PDF',
-                      icon: const Icon(Icons.text_snippet_outlined),
-                      onPressed: _busy || f['enabled'] != true
-                          ? null
-                          : () => _indexPdf(f['uri'] as String),
-                    )
-                  : null,
-              subtitle: Text(
-                '${_sourceStatus(f, counts, verified)} · ${f['size']} بایت',
-              ),
-              value: f['enabled'] == true,
-              onChanged: _busy
-                  ? null
-                  : (v) async {
-                      await ref
-                          .read(folderLibraryProvider)
-                          .setEnabled(f['uri'] as String, v);
-                      await _load();
-                    },
-            ),
-            if (isZim)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: 16, end: 16, bottom: 12,
-                ),
-                child: Column(
+            Builder(
+              builder: (context) {
+                final isZim = (f['name'] as String).toLowerCase().endsWith(
+                  '.zim',
+                );
+                final id = FolderLibrary.sourceId(f['uri'] as String);
+                final progress =
+                    _indexingUri == f['uri'] && _workingProgress != null
+                    ? _workingProgress!
+                    : _overview[id] ?? ZimIndexOverview.notStarted;
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        if (progress.completed)
-                          const Icon(Icons.check_circle, color: Colors.green,
-                              size: 20, key: ValueKey('zim-index-complete'))
-                        else if (_indexingUri == f['uri'])
-                          const Icon(Icons.sync, size: 20)
-                        else
-                          const Icon(Icons.info_outline, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _indexingUri == f['uri']
-                                ? 'در حال نمایه‌سازی'
-                                : progress.label,
-                          ),
+                    SwitchListTile(
+                      title: Text(f['name'] as String),
+                      secondary:
+                          (f['name'] as String).toLowerCase().endsWith('.zim')
+                          ? IconButton(
+                              key: ValueKey(
+                                'index-${FolderLibrary.sourceId(f['uri'] as String)}',
+                              ),
+                              tooltip: 'نمایه‌سازی متن دانشنامه',
+                              icon: const Icon(Icons.manage_search),
+                              onPressed: _busy || f['enabled'] != true
+                                  ? null
+                                  : () => _indexArchive(f['uri'] as String),
+                            )
+                          : (f['name'] as String).toLowerCase().endsWith('.pdf')
+                          ? IconButton(
+                              key: ValueKey(
+                                'pdf-index-${FolderLibrary.sourceId(f['uri'] as String)}',
+                              ),
+                              tooltip: 'نمایه‌سازی همه صفحات PDF',
+                              icon: const Icon(Icons.text_snippet_outlined),
+                              onPressed: _busy || f['enabled'] != true
+                                  ? null
+                                  : () => _indexPdf(f['uri'] as String),
+                            )
+                          : null,
+                      subtitle: Text(
+                        '${_sourceStatus(f, counts, verified)} · ${f['size']} بایت',
+                      ),
+                      value: f['enabled'] == true,
+                      onChanged: _busy
+                          ? null
+                          : (v) async {
+                              await ref
+                                  .read(folderLibraryProvider)
+                                  .setEnabled(f['uri'] as String, v);
+                              await _load();
+                            },
+                    ),
+                    if (isZim)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 16,
+                          end: 16,
+                          bottom: 12,
                         ),
-                        Text('${progress.percent}٪',
-                            key: ValueKey('zim-index-percent-$id')),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      key: ValueKey('zim-index-progress-$id'),
-                      value: progress.total <= 0 ? 0
-                          : progress.cursor / progress.total,
-                    ),
-                    if (progress.total > 0)
-                      Text(
-                        '${progress.cursor} از ${progress.total} مدخل · '
-                        'ردشده: ${progress.skipped}',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (progress.completed)
+                                  const Icon(
+                                    Icons.check_circle,
+                                    color: Colors.green,
+                                    size: 20,
+                                    key: ValueKey('zim-index-complete'),
+                                  )
+                                else if (_indexingUri == f['uri'])
+                                  const Icon(Icons.sync, size: 20)
+                                else
+                                  const Icon(Icons.info_outline, size: 20),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _indexingUri == f['uri']
+                                        ? 'در حال نمایه‌سازی'
+                                        : progress.label,
+                                  ),
+                                ),
+                                Text(
+                                  '${progress.percent}٪',
+                                  key: ValueKey('zim-index-percent-$id'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              key: ValueKey('zim-index-progress-$id'),
+                              value: progress.total <= 0
+                                  ? 0
+                                  : progress.cursor / progress.total,
+                            ),
+                            if (progress.total > 0)
+                              Text(
+                                '${progress.cursor} از ${progress.total} مدخل · '
+                                'ردشده: ${progress.skipped}',
+                              ),
+                          ],
+                        ),
                       ),
                   ],
-                ),
-              ),
-                ],
-              );
-            }),
+                );
+              },
+            ),
           ExpansionTile(
             title: const Text('پیشرفته'),
             children: [

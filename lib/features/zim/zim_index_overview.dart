@@ -44,15 +44,21 @@ abstract final class ZimIndexOverview {
     final saved = await library.state();
     final rows = (saved['files'] as List? ?? const [])
         .whereType<Map>()
-        .where((r) => r['uri'] is String && r['name'] is String &&
-            (r['name'] as String).toLowerCase().endsWith('.zim'))
+        .where(
+          (r) =>
+              r['uri'] is String &&
+              r['name'] is String &&
+              (r['name'] as String).toLowerCase().endsWith('.zim'),
+        )
         .toList();
     final result = <String, ZimIndexOverviewItem>{
       for (final row in rows)
         FolderLibrary.sourceId(row['uri'] as String): notStarted,
     };
-    if (rows.isEmpty || storage == null ||
-        !await File(storage.indexPath).exists()) return result;
+    if (rows.isEmpty ||
+        storage == null ||
+        !await File(storage.indexPath).exists())
+      return result;
     Database? db;
     try {
       db = sqlite3.open(storage.indexPath, mode: OpenMode.readOnly);
@@ -69,9 +75,13 @@ abstract final class ZimIndexOverview {
         final id = FolderLibrary.sourceId(uri);
         final record = indexed[id];
         if (record == null) continue;
-        final match = live.files.where((file) =>
-            file.uri == uri && file.name == row['name'] &&
-            file.size == row['size'] && file.modified == row['modified']);
+        final match = live.files.where(
+          (file) =>
+              file.uri == uri &&
+              file.name == row['name'] &&
+              file.size == row['size'] &&
+              file.modified == row['modified'],
+        );
         if (row['enabled'] != true || match.length != 1) {
           result[id] = const ZimIndexOverviewItem(ZimIndexStage.changed);
           continue;
@@ -102,7 +112,9 @@ abstract final class ZimIndexOverview {
           } else {
             result[id] = ZimIndexOverviewItem(
               cursor == total ? ZimIndexStage.completed : ZimIndexStage.paused,
-              cursor: cursor, total: total, skipped: skipped,
+              cursor: cursor,
+              total: total,
+              skipped: skipped,
             );
           }
         } catch (_) {
