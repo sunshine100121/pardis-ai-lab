@@ -1,0 +1,43 @@
+name: PALA R09 first project message and transfer privacy (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r09-first-project-question.yml
+      - lib/features/chat/domain/conversation_workspace.dart
+      - lib/features/chat/presentation/providers/chat_provider.dart
+      - test/pala_r09_first_project_message_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  first-project-question:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Verify offline baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Locked dependencies only
+        run: flutter pub get --enforce-lockfile
+      - name: Format on temporary CI runner
+        run: |
+          dart format lib/features/chat/domain/conversation_workspace.dart lib/features/chat/presentation/providers/chat_provider.dart test/pala_r09_first_project_message_test.dart
+      - name: Analyze changed files
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/chat/domain/conversation_workspace.dart lib/features/chat/presentation/providers/chat_provider.dart test/pala_r09_first_project_message_test.dart
+      - name: Test first project question and privacy regressions
+        run: |
+          flutter test --concurrency=1 test/pala_r09_first_project_message_test.dart test/m12_project_scope_test.dart test/pala_r08_conversation_history_test.dart
+      - name: Confirm no APK or dependency changes
+        run: |
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'R09_SOURCE=PASS; APK_BUILT=NO; REAL_TABLET=NOT_VERIFIED'
