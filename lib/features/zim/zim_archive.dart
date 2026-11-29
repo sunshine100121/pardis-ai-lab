@@ -613,11 +613,11 @@ class ZimArchive {
         : found;
   }
 
-  /// Only verifies an actual in-archive video entry and supported MIME.
-  /// Never allocates or extracts video bytes during article browsing.
+  /// R14/R15: confirm an in-archive movie entry before displaying Play.
+  /// This reads only ZIM metadata; it does not load/copy video bytes.
   Future<bool> hasLocalVideo(ZimEntry article, String reference) =>
       _run(() async {
-        if (!RegExp(r'\\.(mp4|m4v|webm|ogv)    ZimEntry article,
+        if (!RegExp(r'\.(mp4|m4v|webm|ogv)    ZimEntry article,
     String reference,
     File target, {
     int maxVideoBytes = 256 * 1024 * 1024,
