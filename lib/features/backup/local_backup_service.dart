@@ -41,6 +41,8 @@ class LocalBackupService {
     'onboarding_done_v1',
     'prompt_shortcuts_v1',
     'chat_model_pins_v1',
+    // Owner-selected personal-memory learning, retention and reply preferences.
+    'pala_memory_preferences_v1',
     _schedules,
   ];
 
