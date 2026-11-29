@@ -251,8 +251,20 @@ class ZimIndexedProjectSearch {
         r'گردشگر|سفر|جاذبه|travel|touris|sightsee',
         caseSensitive: false,
       ).hasMatch(question + ' ' + (query ?? ''));
+      // R06: an incidental shared word in a tag or unrelated article is
+      // not evidence for the specifically named subject.
+      final subject = ZimWikipedia.normalize(question).toLowerCase();
+      final anchors = <String>{};
+      void anchor(RegExp pattern, List<String> words) {
+        if (pattern.hasMatch(subject)) anchors.addAll(words);
+      }
+      anchor(RegExp(r'شمعدانی|\\bgeranium\\b|\\bpelargonium\\b'), ['شمعدانی', 'geranium', 'pelargonium']);
+      anchor(RegExp(r'انجیر|\\bfig\\b'), ['انجیر', 'fig', 'figs']);
+      anchor(RegExp(r'مریخ|\\bmars\\b'), ['مریخ', 'mars']);
+      anchor(RegExp(r'گردو|\\bwalnut\\b'), ['گردو', 'walnut']);
+      anchor(RegExp(r'بادام|\\balmond\\b'), ['بادام', 'almond']);
       final seen = <String>{};
-      final candidates = <({SearchResult source, int coverage, int field})>[];
+      final candidates = <({SearchResult source, int coverage, int field, bool subjectMatch, bool exactTitle})>[];
       for (final result in [...original, ...translated]) {
         if (!seen.add(result.url)) continue;
         final text = (result.title + ' ' + (result.pageText ?? ''))
@@ -270,10 +282,16 @@ class ZimIndexedProjectSearch {
         final specialist =
             (gardenQuestion && archive.contains('garden')) ||
             (travelQuestion && archive.contains('voyage'));
+        final title = result.title.split(' — ').first.toLowerCase().trim();
+        final words = terms(text);
+        final match = anchors.isEmpty || anchors.any(words.contains);
+        final requestedTitle = ZimWikipedia.subjectQuery(question).toLowerCase().trim();
         candidates.add((
           source: result,
           coverage: count,
           field: specialist ? 1 : 0,
+          subjectMatch: match,
+          exactTitle: title == requestedTitle,
         ));
       }
       // A specialist receives a modest bonus only after genuine lexical
@@ -281,13 +299,14 @@ class ZimIndexedProjectSearch {
       // Mixed Persian/English coverage is measured against the source
       // language, so translated English excerpts are not penalized.
       candidates.sort((a, b) {
+        if (a.exactTitle != b.exactTitle) return a.exactTitle ? -1 : 1;
         final aScore = a.coverage + (a.coverage > 0 && a.field == 1 ? 20 : 0);
         final bScore = b.coverage + (b.coverage > 0 && b.field == 1 ? 20 : 0);
         final relevance = bScore.compareTo(aScore);
         return relevance != 0 ? relevance : b.coverage.compareTo(a.coverage);
       });
       final combined = candidates
-          .where((hit) => hit.coverage > 0)
+          .where((hit) => hit.coverage > 0 && hit.subjectMatch)
           .take(4)
           .map((hit) => hit.source)
           .toList();
