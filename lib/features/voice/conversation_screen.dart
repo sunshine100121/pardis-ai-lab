@@ -326,6 +326,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
 
   /// Every answer's TTS has a distinct generation. Previous completion,
   /// cancellation and late provider events may not start a new recording.
+  int _systemListenEpoch = 0;
+  DateTime? _listeningStartedAt;
+  DateTime? _questionStartedAt;
+  Duration? _lastSttDuration;
+  Duration? _lastAnswerDuration;
+
   int _systemAudioEpoch = 0;
   bool _systemAudioEnded = false;
   String? _systemAudioError;
@@ -430,6 +436,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
 
   void _stopAll() {
     _systemAudioEpoch++;
+    _systemListenEpoch++;
     _systemAudioEnded = false;
     unawaited(_ears?.stop());
     if (_natural) unawaited(VoiceAudioChannel.conversation(false));
@@ -593,7 +600,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
     final models = ref.read(modelManagerProvider);
     final settings = ref.read(settingsProvider);
     final chosen = settings.conversationModelId;
-    if (ConversationModel.usesRemote(chosen, settings)) {
+    if (voiceLanguage(settings.localeCode) != 'fa' &&
+        ConversationModel.usesRemote(chosen, settings)) {
       // Nothing to load on the phone: the remote model answers.
       _set(() {
         _remote = true;
@@ -782,6 +790,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
   // ---- A turn ---------------------------------------------------------
 
   Future<void> _ask(String text) async {
+    _questionStartedAt = DateTime.now();
     final chat = ref.read(chatProvider.notifier);
     final seq = ++_askSeq;
     // The answer being replaced: its end must not be spoken.
@@ -954,6 +963,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
 
   /// The saved answer (citations and checks applied) gives the rest.
   void _answerSaved(ChatState now, ChatMessage last) {
+    final began = _questionStartedAt;
+    if (began != null) _lastAnswerDuration = DateTime.now().difference(began);
     _answered = true;
     _settle?.cancel();
     if (PhoneActions.mayHave(last.runJson)) {
@@ -1076,30 +1087,68 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
       isSpeaking: _phase == ConversationPhase.speaking || audio.speaking,
       isThinking: _phase == ConversationPhase.thinking || _turn,
       chatGenerating: ref.read(chatProvider).isGenerating,
-    )) {
-      return;
-    }
+    )) return;
+    final listenEpoch = ++_systemListenEpoch;
+    var delivered = false;
+    _listeningStartedAt = DateTime.now();
     _set(() {
       _phase = ConversationPhase.listening;
       _userCaption = '';
+      _notice = null;
     });
-    unawaited(
-      ref
-          .read(voiceProvider.notifier)
-          .listen(
-            onDeviceOnly: ref.read(settingsProvider).voiceOnDeviceOnly,
-            onText: (t) => _set(() => _userCaption = t),
-            onFinal: (t) {
-              if (_closed) return;
-              final prompt = PersianSttPolicy.finalPrompt(t);
-              if (prompt == null) {
-                _set(() => _phase = ConversationPhase.idle);
-                return;
-              }
-              unawaited(_ask(prompt));
-            },
-          ),
-    );
+    unawaited(() async {
+      try {
+        await _voice.listen(
+          onDeviceOnly: true,
+          onText: (text) {
+            if (_closed || _away || listenEpoch != _systemListenEpoch ||
+                delivered) return;
+            _set(() => _userCaption = text);
+          },
+          onFinal: (text) {
+            if (_closed || _away || listenEpoch != _systemListenEpoch ||
+                delivered || _muted) return;
+            delivered = true;
+            final prompt = PersianSttPolicy.finalPrompt(text);
+            final began = _listeningStartedAt;
+            _lastSttDuration = began == null
+                ? null : DateTime.now().difference(began);
+            if (prompt == null) {
+              _set(() {
+                _phase = ConversationPhase.idle;
+                _notice = 'گفتار واضحی تشخیص داده نشد؛ دوباره میکروفون را لمس کنید.';
+              });
+              return;
+            }
+            unawaited(_ask(prompt).catchError((Object error, StackTrace trace) {
+              Logger('voice').warning('Local voice turn failed', error, trace);
+              if (_closed || listenEpoch != _systemListenEpoch) return;
+              _turn = false;
+              _set(() {
+                _phase = ConversationPhase.idle;
+                _notice = 'پردازش پرسش با مدل محلی ممکن نشد. Qwen را بررسی کنید.';
+              });
+            }));
+          },
+        );
+        if (_closed || listenEpoch != _systemListenEpoch || delivered) return;
+        final current = ref.read(voiceProvider);
+        if (!current.listening) {
+          _set(() {
+            _phase = ConversationPhase.idle;
+            _notice = current.error ??
+                'میکروفون یا Vosk آماده نیست. مدل انتخاب‌شده را بررسی کنید.';
+          });
+        }
+      } catch (error, stack) {
+        Logger('voice').warning('Offline microphone failed', error, stack);
+        if (_closed || listenEpoch != _systemListenEpoch) return;
+        _set(() {
+          _phase = ConversationPhase.idle;
+          _notice = 'شروع شنیدن آفلاین ممکن نشد؛ مجوز میکروفون و مدل Vosk را بررسی کنید.';
+        });
+      }
+    }());
   }
 
   // ---- Controls -------------------------------------------------------
@@ -1124,6 +1173,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
   void _stopAnswer() {
     {
       _systemAudioEpoch++;
+      _systemListenEpoch++;
       _systemAudioEnded = false;
       _systemAudioError = null;
       _held = null;
@@ -1161,6 +1211,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
   Future<void> _toggleMute() async {
     AppHaptics.tick();
     final mute = !_muted;
+    if (mute) _systemListenEpoch++;
     _set(() => _muted = mute);
     if (_natural) {
       if (mute) {
@@ -1526,6 +1577,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen>
                   color: context.colors.textMuted,
                 ),
               ),
+              if (_lastSttDuration != null || _lastAnswerDuration != null)
+                Text(
+                  [
+                    if (_lastSttDuration != null)
+                      'تشخیص گفتار: ${_lastSttDuration!.inMilliseconds} میلی‌ثانیه',
+                    if (_lastAnswerDuration != null)
+                      'پاسخ: ${_lastAnswerDuration!.inMilliseconds} میلی‌ثانیه',
+                  ].join(' · '),
+                  key: const Key('conversation-r17-timings'),
+                  style: context.text.small.copyWith(color: c.textMuted),
+                ),
               const SizedBox(height: AppDesign.lg),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
