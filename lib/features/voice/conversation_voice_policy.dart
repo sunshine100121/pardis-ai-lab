@@ -43,3 +43,31 @@ abstract final class ConversationVoicePolicy {
       !playbackFailed &&
       !cancelled;
 }
+
+
+/// One native microphone session produces at most one accepted final question.
+/// Older/delayed callbacks from Vosk or Android cannot create duplicate turns.
+class ConversationFinalGate {
+  int _epoch = 0;
+  bool _delivered = false;
+
+  int begin() {
+    _delivered = false;
+    return ++_epoch;
+  }
+
+  void cancel() {
+    _epoch++;
+    _delivered = true;
+  }
+
+  bool get delivered => _delivered;
+  bool isCurrent(int epoch) => epoch == _epoch;
+
+  bool accept(int epoch, String transcript) {
+    if (!isCurrent(epoch) || _delivered) return false;
+    if (transcript.trim().isEmpty) return false;
+    _delivered = true;
+    return true;
+  }
+}
