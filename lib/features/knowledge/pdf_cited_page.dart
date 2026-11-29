@@ -71,7 +71,7 @@ class _PdfCitedPageState extends ConsumerState<PdfCitedPage> {
     _closed = true;
     final pending = _open;
     if (pending != null) {
-      unawaited(pending.then((value) => value?.source.close()));
+      unawaited(pending.then((value) async { await value?.source.close(); }));
     }
     super.dispose();
   }
@@ -144,6 +144,8 @@ class _PdfCitedPageState extends ConsumerState<PdfCitedPage> {
         : workspace.memberships[active];
     if (project != _projectId) return false;
     if (project == null) return true;
-    return workspace.projects.any((p) => p.id == project);
+    final source = Uri.tryParse(widget.citationUrl)?.host;
+    return workspace.projects.any((p) => p.id == project &&
+        source != null && p.sourceIds.contains(source));
   }
 }
