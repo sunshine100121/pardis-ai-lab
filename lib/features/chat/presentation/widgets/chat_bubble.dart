@@ -22,6 +22,7 @@ import '../../../knowledge/knowledge_store.dart';
 import '../../../retrieval/domain/citation_match.dart';
 import '../../../knowledge/knowledge_read_status.dart';
 import '../../../zim/zim_article_page.dart';
+import '../../../knowledge/pdf_cited_page.dart';
 import '../../../zim/zim_inline_gallery.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/turn_run.dart';
@@ -1476,6 +1477,326 @@ Future<void> showSourceSheet(
         url.startsWith('pala-ha://') ||
         url.startsWith('pala-status://');
     final zim = url.startsWith('zim://');
+    final localPdf = Uri.tryParse(url);
+    final citedPdf = localPdf?.scheme == 'pala-knowledge' &&
+        localPdf?.queryParameters['page'] != null &&
+        RegExp(r'^[0-9a-f]{64}
+    String cap(String v) =>
+        v.isEmpty ? v : '${v[0].toUpperCase()}${v.substring(1)}';
+    String? stamp(String? iso) {
+      final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+      if (d == null) return null;
+      String two(int v) => v.toString().padLeft(2, '0');
+      return '${d.year}-${two(d.month)}-${two(d.day)} '
+          '${two(d.hour)}:${two(d.minute)}';
+    }
+
+    // One line per fact, each with an icon; the first says how the page
+    // was used.
+    final readAt = stamp(fetched);
+    final status = <(IconData, String, Color)>[
+      if (zim)
+        (
+          Icons.offline_pin_outlined,
+          t.sourceArchiveSnapshot(
+            '${s['archiveDate'] ?? '—'}',
+            '${s['archiveLanguage'] ?? '—'}',
+          ),
+          c.warning,
+        ),
+      if (zim) (Icons.info_outline, t.sourceOfflineLimitation, c.warning),
+      if (s['coverage'] == 'headline_only')
+        (Icons.short_text, t.sourceHeadlineOnly, c.warning),
+      if (s['coverage'] == 'extracted_section')
+        (Icons.notes, t.sourceExtractedSection, c.textMuted),
+      if (!sponsored && s['provenance'] == 'owner_document')
+        (
+          Icons.folder_outlined,
+          'سند ثبت‌شده در کتابخانه مالک · تأیید مستقل نشده',
+          c.textMuted,
+        ),
+      if (!sponsored && s['provenance'] == 'offline_encyclopedia')
+        (
+          Icons.menu_book_outlined,
+          'مقاله دانشنامه آفلاین · منبع خارجی ذخیره‌شده',
+          c.textMuted,
+        ),
+      if (!sponsored && s['provenance'] == 'local_device')
+        (
+          Icons.sensors_outlined,
+          'داده دستگاه محلی · وضعیت در زمان بازیابی',
+          c.textMuted,
+        ),
+      if (sponsored)
+        (Icons.campaign_outlined, t.sourceSponsoredDetail, c.warning)
+      else if (localEvidence)
+        (Icons.offline_pin_outlined, 'منبع محلی · ${s['title']}', c.success)
+      else if (knowledge)
+        (
+          Icons.menu_book_outlined,
+          t.sourceFromKnowledge('${s['title']}'),
+          c.success,
+        )
+      else if (news)
+        (
+          Icons.newspaper_outlined,
+          t.sourceNewsStory('${s['outlet'] ?? host}'),
+          c.success,
+        )
+      else if (read)
+        (Icons.check_circle_outline, t.sourcePageRead, c.success)
+      else if (s['readError'] != null)
+        (
+          Icons.error_outline,
+          t.sourceReadFailed('${s['readError']}'),
+          c.warning,
+        )
+      else
+        (Icons.short_text, t.sourceSnippetOnly, c.warning),
+      if (!sponsored && read && readAt != null)
+        (Icons.schedule, t.sourceReadAt(readAt), c.textMuted),
+      if (!sponsored &&
+          published != null &&
+          DateTime.tryParse(published) != null)
+        (
+          Icons.event_outlined,
+          cap(
+            t.sourcePublished(
+              news
+                  ? _age(t, DateTime.parse(published))
+                  : published.substring(0, published.length.clamp(0, 10)),
+            ),
+          ),
+          c.textMuted,
+        ),
+      if (!sponsored && updated != null && DateTime.tryParse(updated) != null)
+        (
+          Icons.update,
+          cap(t.sourceUpdated(updated.substring(0, 10))),
+          c.textMuted,
+        ),
+      if (!sponsored && read && stale)
+        (Icons.history, cap(t.sourceKeptCopy), c.warning),
+    ];
+    final passages = read && excerpt != null && excerpt.isNotEmpty
+        ? excerpt.split('\n[…]\n')
+        : [
+            (s['snippet'] as String?)?.isNotEmpty == true
+                ? s['snippet'] as String
+                : t.sourceNoText,
+          ];
+
+    Widget statusRow((IconData, String, Color) row) {
+      final parts = row.$2.split(' · ');
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppDesign.xs),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(row.$1, size: 18, color: row.$3),
+            const SizedBox(width: AppDesign.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    parts.first,
+                    style: context.text.body.copyWith(color: row.$3),
+                  ),
+                  if (parts.length > 1)
+                    Text(
+                      cap(parts.skip(1).join(', ')),
+                      style: context.text.small,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.95,
+      builder: (context, scroll) => AppSheet(
+        title:
+            '${s['title'] ?? (sponsored ? t.sourceSponsored : t.sourceFallbackTitle)}',
+        meta: host.isNotEmpty && !knowledge && !localEvidence
+            ? host.replaceFirst(RegExp(r'^www\.'), '')
+            : null,
+        scrollable: false,
+        primary: knowledge || (localEvidence && !citedPdf)
+            ? null
+            : FilledButton.icon(
+                onPressed: () async {
+                  if (citedPdf) {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PdfCitedPage(citationUrl: url),
+                      ),
+                    );
+                    return;
+                  }
+                  if (zim) {
+                    unawaited(
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ZimArticlePage(
+                            url: url,
+                            title: '${s['title']}',
+                            excerpt: excerpt ?? '',
+                            archiveDate: s['archiveDate'] as String?,
+                            archiveId: s['archiveId'] as String?,
+                          ),
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  try {
+                    await openExternalLink(url);
+                  } catch (_) {}
+                },
+                icon: Icon(
+                  zim ? Icons.menu_book_outlined : citedPdf ? Icons.picture_as_pdf_outlined : Icons.open_in_new,
+                  size: 16,
+                ),
+                label: Text(
+                  citedPdf ? 'بازکردن همین صفحه PDF' : zim ? t.sourceOpenArchived : t.uiChatBubbleOpenInBrowser,
+                ),
+              ),
+        secondary: knowledge || zim || localEvidence
+            ? null
+            : TextButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: url));
+                  showIslandToast(
+                    context,
+                    t.sourceLinkCopied,
+                    tone: IslandTone.done,
+                  );
+                },
+                icon: const Icon(Icons.link, size: 16),
+                label: Text(t.sourceCopyLink),
+              ),
+        leading: SizedBox.square(
+          dimension: AppDesign.iconTile,
+          child: Center(
+            child: sponsored
+                ? Icon(Icons.campaign_outlined, color: c.accent)
+                : Text(
+                    '${s['number'] ?? ''}',
+                    style: context.text.monoStrong.copyWith(color: c.accent),
+                  ),
+          ),
+        ),
+        children: [
+          ListView(
+            controller: scroll,
+            padding: EdgeInsets.zero,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDesign.md,
+                  vertical: AppDesign.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: c.surfaceRaised,
+                  border: Border.all(color: c.hairline),
+                  borderRadius: AppDesign.radius(AppDesign.rMd),
+                ),
+                child: Column(children: [for (final r in status) statusRow(r)]),
+              ),
+              const SizedBox(height: AppDesign.xl),
+              if (!sponsored)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppDesign.sm),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          t.sourceGivenHeading,
+                          style: context.text.title,
+                        ),
+                      ),
+                      Text(
+                        t.sourcePassageCount(passages.length),
+                        style: context.text.mono.copyWith(color: c.textFaint),
+                      ),
+                    ],
+                  ),
+                ),
+              for (final passage in passages) ...[
+                ClipRRect(
+                  borderRadius: AppDesign.radius(AppDesign.rSm),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppDesign.md),
+                    decoration: BoxDecoration(
+                      color: c.surfaceRaised,
+                      border: Border(
+                        left: BorderSide(
+                          color: sponsored ? c.hairlineStrong : c.accent,
+                          width: 3,
+                        ),
+                      ),
+                    ),
+                    child: SelectableText(
+                      passage.trim(),
+                      style: passage == t.sourceNoText
+                          ? context.text.bodyMuted
+                          : context.text.body.copyWith(height: 1.45),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppDesign.sm),
+              ],
+              if (!knowledge) ...[
+                const SizedBox(height: AppDesign.md),
+                const SizedBox.shrink(),
+                if (!zim) ...[
+                  const SizedBox(height: AppDesign.lg),
+                  Text(
+                    t.sourceAddress,
+                    style: context.text.label.copyWith(color: c.textFaint),
+                  ),
+                  const SizedBox(height: 2),
+                  SelectableText(
+                    url,
+                    maxLines: 3,
+                    style: context.text.mono.copyWith(color: c.textFaint),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  },
+);
+
+/// Inherited density flag set by the chat screen from Settings > Appearance.
+class ChatBubbleDensity extends InheritedWidget {
+  final bool compact;
+  const ChatBubbleDensity({
+    super.key,
+    required this.compact,
+    required super.child,
+  });
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ChatBubbleDensity>()
+          ?.compact ??
+      false;
+
+  @override
+  bool updateShouldNotify(ChatBubbleDensity old) => old.compact != compact;
+}
+).hasMatch(localPdf?.host ?? '');
     String cap(String v) =>
         v.isEmpty ? v : '${v[0].toUpperCase()}${v.substring(1)}';
     String? stamp(String? iso) {
