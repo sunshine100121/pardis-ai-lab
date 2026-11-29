@@ -499,7 +499,7 @@ class _PersianSttTestState extends ConsumerState<_PersianSttTest> {
             'متن نهایی شناسایی‌شده: $_lastFinal',
             key: const Key('persian-stt-final'),
           ),
-        if (_lastFinal.isNotEmpty && _reference.text.trim().isNotEmpty)
+        if (widget.advanced && _lastFinal.isNotEmpty && _reference.text.trim().isNotEmpty)
           Text(
             'خطای واژه‌ای (WER): '
             '${(100 * (PersianSttQuality.wordErrorRate(_reference.text, _lastFinal) ?? 0)).toStringAsFixed(1)}٪'
