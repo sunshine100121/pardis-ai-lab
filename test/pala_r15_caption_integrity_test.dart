@@ -40,6 +40,38 @@ void main() {
     expect(ZimVideoRuntime.isPersianTranscript('', 'fa'), false);
   });
 
+  test('R15 ASR route uses local Persian directly, requires translator for foreign', () async {
+    var calls = 0;
+    final persian = await ZimVideoRuntime.captionFromRecognition(
+      'سلام، این فیلم درباره باغ است', 'fa',
+      translateForeign: (_) async {
+        calls++;
+        return 'نباید استفاده شود';
+      },
+    );
+    expect(persian, contains('باغ'));
+    expect(calls, 0);
+    await expectLater(
+      ZimVideoRuntime.captionFromRecognition('This is a garden', 'en'),
+      throwsStateError,
+    );
+    final translated = await ZimVideoRuntime.captionFromRecognition(
+      'This is a garden', 'en',
+      translateForeign: (_) async {
+        calls++;
+        return 'این یک باغ است';
+      },
+    );
+    expect(translated, 'این یک باغ است');
+    expect(calls, 1);
+    await expectLater(
+      ZimVideoRuntime.captionFromRecognition(
+        'This is a garden', 'en',
+        translateForeign: (_) async => 'English, not Persian',
+      ), throwsStateError,
+    );
+  });
+
   test('R15 cancellation before/after translation never produces partial captions', () async {
     final lines = [
       ZimSubtitleCue(Duration.zero, const Duration(seconds: 1), 'one'),
