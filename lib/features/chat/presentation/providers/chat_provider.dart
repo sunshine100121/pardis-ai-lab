@@ -3995,6 +3995,10 @@ class ChatNotifier extends _ChatBase
     // The assistant row takes sequence + 1: after a new question, after
     // the existing last row, or (resuming) its own original slot.
     final storedRows = await db.getMessages(id);
+    // R09: distinguish a new chat created in the selected project from a
+    // pre-existing conversation moved into it; only transfers get a cutoff.
+    final freshProjectChat = state.chatId == null &&
+        storedRows.isEmpty && await db.getChat(id) == null;
     final lastSequence = storedRows.fold(
       -1,
       (n, r) => r.sequence > n ? r.sequence : n,
@@ -4041,17 +4045,28 @@ class ChatNotifier extends _ChatBase
           ChatsCompanion(updatedAt: drift.Value(now)),
         );
       });
+      // The question is committed even if project metadata cannot be saved.
+      // Do not send it to the model under an unverified project scope.
+      state = state.copyWith(chatId: id, messages: [...state.messages, user]);
       if (!state.temporary && _projectId != null) {
         try {
-          await ref.read(conversationWorkspaceProvider.notifier).assign([
-            id,
-          ], _projectId);
+          final manager = ref.read(conversationWorkspaceProvider.notifier);
+          if (freshProjectChat) {
+            await manager.enrollNewProjectChat(id, _projectId!);
+          } else {
+            await manager.assign([id], _projectId);
+          }
+          if (ref.read(conversationWorkspaceProvider).memberships[id] !=
+              _projectId) {
+            throw StateError('Project chat membership was not persisted.');
+          }
         } catch (e) {
-          // A metadata failure must not hide the already committed question.
+          // Fail closed: retaining the user message is safe; generating with
+          // an uncommitted project membership could expose another scope.
           if (_alive) state = state.copyWith(notice: '$e');
+          throw StateError('Project assignment failed; saved question retained.');
         }
       }
-      state = state.copyWith(chatId: id, messages: [...state.messages, user]);
     }
     return (chatId: id, user: user, sequence: sequence);
   }
