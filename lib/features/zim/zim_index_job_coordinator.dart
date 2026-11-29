@@ -26,6 +26,8 @@ class ZimIndexJobCoordinator extends ChangeNotifier {
   bool running = false;
   String? uri, message;
   int cursor = 0, total = 0, skipped = 0;
+  /// R13: counts/timings only; never a file URI, query or article body.
+  Map<String, int>? lastDiagnostics;
   Future<void> get finished => _finished ?? Future<void>.value();
 
   void start({
@@ -40,6 +42,7 @@ class ZimIndexJobCoordinator extends ChangeNotifier {
     running = true;
     uri = sourceUri;
     cursor = total = skipped = 0;
+    lastDiagnostics = null;
     message = 'نمایه‌سازی شروع شد؛ خروج از این صفحه آن را متوقف نمی‌کند.';
     _service = ZimIndexService(
       library,
@@ -59,6 +62,9 @@ class ZimIndexJobCoordinator extends ChangeNotifier {
         uri: sourceUri,
         allowed: () => !_disposed,
         entriesPerBatch: entriesPerBatch,
+        onDiagnostics: (snapshot) {
+          if (!_disposed) lastDiagnostics = snapshot;
+        },
         onProgress: (next, count, rejected) {
           if (_disposed) return;
           cursor = next;
@@ -75,6 +81,13 @@ class ZimIndexJobCoordinator extends ChangeNotifier {
       message = result.cancelled
           ? 'نمایه‌سازی متوقف شد؛ برای ادامه دوباره روی همان دانشنامه بزنید.'
           : 'پیمایش دانشنامه تکمیل شد؛ ردشده: $skipped.';
+      final timing = lastDiagnostics;
+      if (timing != null) {
+        final elapsed = ((timing['totalElapsedUs'] ?? 0) / 1000000)
+            .toStringAsFixed(1);
+        final opens = timing['sourceOpens'] ?? 0;
+        message = '$message زمان: $elapsed ثانیه؛ بازکردن فایل: $opens بار.';
+      }
     } catch (error) {
       if (!_disposed) {
         message = error is StateError
