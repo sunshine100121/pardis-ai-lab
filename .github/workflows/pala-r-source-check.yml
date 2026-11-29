@@ -7,6 +7,8 @@ on:
       - .github/workflows/pala-r-source-check.yml
       - docs/PALA_R01_SOURCE_GATE_2026-11-29.trigger
       - docs/PALA_R02_SOURCE_GATE_2026-11-29.trigger
+      - docs/PALA_R11_SOURCE_GATE_2026-11-29.trigger
+      - docs/PALA_R12_SOURCE_GATE_2026-11-29.trigger
   workflow_dispatch:
 
 permissions:
@@ -46,6 +48,8 @@ jobs:
             lib/features/chat/presentation/providers/chat_provider.dart \
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
+            lib/features/zim/zim_index_overview.dart \
+            lib/features/settings/presentation/screens/folder_knowledge_page.dart \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
             test/local_chat_routing_test.dart \
@@ -53,6 +57,8 @@ jobs:
             test/ha_sensor_language_test.dart \
             test/index_first_policy_test.dart \
             test/index_first_order_test.dart \
+            test/zim_index_overview_test.dart \
+            test/folder_knowledge_page_test.dart \
             test/chat_test.dart
           git diff --check
           git add \
@@ -67,6 +73,8 @@ jobs:
             lib/features/chat/presentation/providers/chat_provider.dart \
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
+            lib/features/zim/zim_index_overview.dart \
+            lib/features/settings/presentation/screens/folder_knowledge_page.dart \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
             test/local_chat_routing_test.dart \
@@ -74,11 +82,13 @@ jobs:
             test/ha_sensor_language_test.dart \
             test/index_first_policy_test.dart \
             test/index_first_order_test.dart \
+            test/zim_index_overview_test.dart \
+            test/folder_knowledge_page_test.dart \
             test/chat_test.dart
           if ! git diff --cached --quiet; then
             git config user.name 'PALA CI'
             git config user.email 'actions@users.noreply.github.com'
-            git commit -m 'style(pala-r04): apply Dart formatting [skip ci]'
+            git commit -m 'style(pala-r11): format ZIM progress and knowledge-page code [skip ci]'
             git push origin HEAD:refs/heads/pala/integrated-m01-m06-tablet-2026-11-23
           fi
       - name: Analyze R04 indexed-first and preserve R01–R03 regressions
@@ -94,6 +104,8 @@ jobs:
             lib/features/chat/presentation/providers/chat_provider.dart \
             lib/features/chat/presentation/widgets/run_details_sheet.dart \
             lib/features/zim/zim_indexed_project_search.dart \
+            lib/features/zim/zim_index_overview.dart \
+            lib/features/settings/presentation/screens/folder_knowledge_page.dart \
             test/turn_latency_test.dart \
             test/turn_run_latency_test.dart \
             test/local_chat_routing_test.dart \
@@ -101,6 +113,8 @@ jobs:
             test/ha_sensor_language_test.dart \
             test/index_first_policy_test.dart \
             test/index_first_order_test.dart \
+            test/zim_index_overview_test.dart \
+            test/folder_knowledge_page_test.dart \
             test/chat_test.dart
       - name: Prepare locked PDFium for chat fixtures
         run: |
@@ -118,7 +132,9 @@ jobs:
             test/live_time_answer_test.dart \
             test/ha_sensor_language_test.dart \
             test/index_first_policy_test.dart \
-            test/index_first_order_test.dart
+            test/index_first_order_test.dart \
+            test/zim_index_overview_test.dart \
+            test/folder_knowledge_page_test.dart
       - name: R02 and R03 chat integration (no APK, preserved)
         run: |
           flutter test --concurrency=1 test/chat_test.dart --plain-name 'R02'
@@ -127,4 +143,4 @@ jobs:
         run: |
           git diff --check
           git diff --exit-code -- pubspec.yaml pubspec.lock
-          echo 'PALA_R04_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
+          echo 'PALA_R11_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
