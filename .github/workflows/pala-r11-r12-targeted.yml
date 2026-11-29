@@ -54,6 +54,12 @@ jobs:
           timeout 210s flutter test --concurrency=1 \
             test/zim_index_overview_test.dart \
             test/zim_index_job_coordinator_test.dart
+      - name: Prepare native PDFium fixture required by knowledge-page widget imports
+        run: |
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
       - name: Test only R11 knowledge-list widget
         run: |
           timeout 180s flutter test --concurrency=1 \
