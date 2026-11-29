@@ -1,0 +1,65 @@
+name: PALA R-series focused source test (NO APK)
+on:
+  push:
+    branches:
+      - pala/integrated-m01-m06-tablet-2026-11-23
+    paths:
+      - .github/workflows/pala-r-source-check.yml
+      - docs/PALA_R01_SOURCE_GATE_2026-11-29.trigger
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pala-r-focused-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  focused-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Preserve PALA native and offline source baseline
+        run: python3 scripts/check_offline_baseline.py
+      - name: Locked dependency resolution
+        run: flutter pub get --enforce-lockfile
+      - name: Format R01 source and test files
+        run: |
+          dart format --output=none --set-exit-if-changed \
+            lib/features/chat/domain/turn_latency.dart \
+            lib/features/chat/domain/entities/turn_run.dart \
+            lib/features/chat/presentation/providers/chat_turn.dart \
+            lib/features/chat/presentation/providers/chat_provider.dart \
+            lib/features/chat/presentation/widgets/run_details_sheet.dart \
+            lib/features/zim/zim_indexed_project_search.dart \
+            test/turn_latency_test.dart \
+            test/turn_run_latency_test.dart
+      - name: Analyze R01 timing and affected chat/source code
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings \
+            lib/features/chat/domain/turn_latency.dart \
+            lib/features/chat/domain/entities/turn_run.dart \
+            lib/features/chat/presentation/providers/chat_provider.dart \
+            lib/features/chat/presentation/widgets/run_details_sheet.dart \
+            lib/features/zim/zim_indexed_project_search.dart \
+            test/turn_latency_test.dart \
+            test/turn_run_latency_test.dart
+      - name: Focused latency, persisted metrics and indexed retrieval regression tests
+        run: |
+          flutter test --concurrency=1 \
+            test/turn_latency_test.dart \
+            test/turn_run_latency_test.dart \
+            test/zim_indexed_project_search_test.dart
+      - name: Assert no changes from formatting, dependencies or tests
+        run: |
+          git diff --check
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          echo 'PALA_R01_SOURCE_TEST=PASS; APK_BUILT=NO; TABLET_BENCHMARK=NOT_VERIFIED'
