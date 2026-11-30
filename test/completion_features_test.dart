@@ -122,7 +122,9 @@ void main() {
             .last
             .id;
         await workspace.assign([id], second);
-        await chat.send('Explain length units');
+        // Project without owner-selected sources cannot answer an
+        // encyclopedic request, so test scope switching with a greeting.
+        await chat.send('Hello');
         expect(
           engine.receivedMessages!.first['content'],
           contains('Use imperial units.'),
