@@ -28,7 +28,8 @@ class _GoalRemoteSettings extends TestSettings {
   @override
   InferenceSettings build() => super.build().copyWith(
     remoteEnabled: true,
-    webMode: WebMode.auto,
+    // The owner explicitly chose unrestricted research for this Goal fixture.
+    webMode: WebMode.always,
     remoteProfileId: 'fixture',
     remoteProfiles: const [
       RemoteProfile(
