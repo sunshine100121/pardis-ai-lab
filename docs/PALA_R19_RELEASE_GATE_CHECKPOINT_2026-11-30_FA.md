@@ -83,3 +83,9 @@
 - سومین اجرای یکپارچه با اصلاحات جدید: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46377659399 . هنگام این ثبت نتیجه `NOT_VERIFIED`؛ موفقیت کامل اعلام نشود.
 - هنوز مانع‌هایی نیازمند تأیید مستقل هستند: رساندن شاهد ZIM انتخابی به مدل بدون نقض scope، follow-up خبر در مجوز واقعی، UI helper و آزمون پوشش literalهای انگلیسی؛ R19 full release و امضا هنوز انجام نشده‌اند.
 - `R19_SIGNED_APK=NO`، `TABLET_0.3.4+7_UNCHANGED=YES`، `LIVE_TABLET_BACKUP_RESTORE=NOT_VERIFIED`. هیچ بکاپی پاک نشده، مدل GGUF/ZIM دست‌کاری نشده، هیچ کلید/توکن محرمانه‌ای ثبت نشده است.
+
+## R19 — ادامه آزمون یکپارچه پس از اصلاح Syntax (۳۰ نوامبر)
+- اجرای `46377659399` به دلیل مشکل syntax در `memory_statements.dart` هنگام تحلیل کد متوقف شد. ریشه: استفاده از replacement متنی دارای توالی `$'` که در پیوندکردن محتوا، پسوند فایل را ناخواسته وارد متن کرد. هیچ مدل، دیتابیس یا دستگاهی تغییر نکرد.
+- فایل دقیقاً از parent سالم `68e32442403f1c6ab20cb2308a95db8d701ea527` دوباره ساخته شد؛ تنها ۷ خط محافظت‌شده برای عبارت صریح `My hobby is ...` اضافه شد و تکرار تعریف کلاس/متد به‌طور جداگانه کنترل شد. Commit اصلاح `b31fc54b`.
+- اجرای تجمیعی بعدی: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46378007097 ؛ در زمان ثبت نتیجه `PENDING`.
+- گیت انتشار کامل R19 هنوز `BLOCKED`. `SIGNED_APK=NO`، `TABLET_CHANGED=NO`، `GITHUB_FOCUSED_DATA_VOICE=28/28_PASS`. اجرای یکپارچه باید از analyze و همه آزمون‌های مناسب عبور کند؛ هیچ skip/soft-fail اضافه نشده است.
