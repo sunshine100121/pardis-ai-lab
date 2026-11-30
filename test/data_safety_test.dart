@@ -327,7 +327,9 @@ void main() {
       r"(?:const|final)\s+(?:String\s+)?(?:_?k?\w*[Kk]ey|key|_key)\s*=\s*'([^']+)'",
       multiLine: true,
     );
-    // Source inventory deliberately reads code, never preference values.
+    // Collect every missing key in one run instead of failing on only the first.
+    // This preserves the strict audit while avoiding repeated CI cycles.
+    final missingKeys = <String, List<String>>{};
     for (final file in Directory(
       'lib',
     ).listSync(recursive: true).whereType<File>()) {
@@ -337,9 +339,13 @@ void main() {
       final source = file.readAsStringSync();
       if (!source.contains('package:shared_preferences/')) continue;
       for (final match in definitions.allMatches(source)) {
-        expect(known, contains(match[1]), reason: file.path);
+        final key = match[1]!;
+        if (!known.contains(key)) {
+          (missingKeys[key] ??= <String>[]).add(file.path);
+        }
       }
     }
+    expect(missingKeys, isEmpty, reason: 'Every persisted preference must have a backup or an explicit exclusion');
     expect(
       known,
       containsAll([
