@@ -15,3 +15,10 @@ Owner requested repair of grouped chat, tools, memory and UI regressions without
 
 ## Rebuilt single-source syntax from parent commit
 - R19 narrow hobby recognizer source was rebuilt from pre-change 68e32442 with 7 added lines rather than accidental string-replacement duplication; checked 1 class, 1 fact method, exact owner regex. Fix commit b31fc54. CI has to pass full analysis before testing. No APK.
+
+## Owner-protected integrated retest 2026-11-30
+- Prior run 46378007097 passed 394 of 401 targeted tests; 7 blocked: source-free tool hint, selected ZIM citation provenance, two prime-fixture scenarios, PALA title width, English literal audit, owner hobby test.
+- Source fix: owner-verified ZIM file SHA-256 + article entry in citation (no SAF path exposed, no cross-project grant). Checked in selected-source project test. Concise PALA header fits 21pt in mobile app bar.
+- Source-free greeting test checks zero offered tools; source-preserving project prime test uses a greeting; remote prime requires explicit Always. Safe declared hobby extraction test updated.
+- Reused existing translations for source/sponsor counters; new image-fallback text is translated in en/fa/fr/es. No release, no APK, no device change.
+- One integrated test run follows this trigger. Audit policy not disabled or baselines raised.
