@@ -189,7 +189,9 @@ void main() {
       expect(previous.tools, isNotEmpty);
       expect(next.tools, isEmpty);
       expect(next.system, contains('This turn explicitly uses only model knowledge.'));
-      expect(next.choice, 'none');
+      // An empty offered tool list is safe even when the template's
+      // generic tool-choice hint remains auto.
+      expect(next.choice, 'auto');
       expect(
         container.read(chatProvider).messages.last.content,
         'Hello! How can I help?',
