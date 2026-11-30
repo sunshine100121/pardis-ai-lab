@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/l10n/l10n.dart';
 
 import '../../../knowledge/folder_library.dart';
 import '../../../knowledge/pdf_index_service.dart';
@@ -331,9 +332,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'پوشه موجود AI Knowledge را یک‌بار انتخاب کنید. مدل GGUF وارد نمایه نمی‌شود و فایل اصلی تغییر نمی‌کند.',
-          ),
+          Text(context.l10n.r19KnowledgeIntro),
           FilledButton.icon(
             key: const ValueKey('open-encyclopedia-bookshelf'),
             icon: const Icon(Icons.menu_book),
@@ -360,8 +359,8 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                 onPressed: _busy || _ocrReady ? null : _prepareOcr,
                 child: Text(
                   _ocrReady
-                      ? 'OCR آفلاین آماده است'
-                      : 'آماده‌سازی OCR فارسی (یک‌بار با اینترنت)',
+                      ? context.l10n.r19OcrReady
+                      : context.l10n.r19OcrPrepare,
                 ),
               ),
             ],
@@ -381,11 +380,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
             'حجم نمایه سبکِ پوشه: $_bytes بایت از ${FolderLibrary.maxIndexBytes}',
           ),
           Text('حجم نمایه متن دانشنامه‌ها: $_zimTextBytes بایت'),
-          const Text(
-            'کنار هر PDF آیکون نمایه را بزنید. نمایه‌سازی قابل توقف و ادامه است. '
-            'برای خواندن صفحه‌های اسکن‌شده، OCR فارسی را یک‌بار آماده کنید؛ '
-            'سپس همان آیکون PDF را مجدداً بزنید تا صفحه‌های تصویری خوانده شوند.',
-          ),
+          Text(context.l10n.r19PdfIndexHelp),
           const Text(
             'نمایه‌سازی متن دانشنامه با انتخاب شما انجام می‌شود و فایل اصلی را کپی نمی‌کند. سقف فضای پایگاه انتخابی است؛ ممکن است نمایه ناتمام بماند یا برخی مقاله‌ها رد شوند.',
           ),
@@ -422,7 +417,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                               key: ValueKey(
                                 'pdf-index-${FolderLibrary.sourceId(f['uri'] as String)}',
                               ),
-                              tooltip: 'نمایه‌سازی همه صفحات PDF',
+                              tooltip: context.l10n.r19IndexPdfTooltip,
                               icon: const Icon(Icons.text_snippet_outlined),
                               onPressed: _busy || _indexJob.running || f['enabled'] != true
                                   ? null
@@ -523,9 +518,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
           ExpansionTile(
             title: const Text('پیشرفته'),
             children: [
-              const Text(
-                'بررسی فقط‌خواندنی ZIM: فقط عنوان و مقالهٔ انتخاب‌شده خوانده می‌شوند؛ فایل کپی یا تغییر نمی‌کند و مدل اجرا نمی‌شود.',
-              ),
+              Text(context.l10n.r19ZimReadOnly),
               TextField(
                 controller: _probe,
                 decoration: const InputDecoration(
@@ -543,11 +536,9 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
               SelectableText(
                 _data['tree']?.toString() ?? 'هنوز پوشه انتخاب نشده است',
               ),
-              const Text(
-                'یک مجوز فقط‌خواندنی پوشه؛ جابه‌جایی یا تغییر فایل نیازمند بازخوانی است. سقف ۸ MiB برای منابع غیر PDF باقی است. نمایه PDF مستقل است؛ OCR تصویری هنوز فعال نشده است.',
-              ),
+              Text(context.l10n.r19SafPermissionNote),
               ListTile(
-                title: const Text('Home Assistant · فقط خواندن'),
+                title: Text(context.l10n.r19HaReadOnlyLabel),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -668,24 +659,22 @@ class _HaReadSettingsPageState extends State<HaReadSettingsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Home Assistant · خواندنی')),
+    appBar: AppBar(title: Text(context.l10n.r19HaReadOnlyTitle)),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'این برنامه فقط GET انجام می‌دهد. با فعال‌سازی HA Doctor، نسخه Core، لاگ و چند حسگر مجاز هنگام درخواست بررسی می‌شوند. توکن HA ذاتاً فقط‌خواندنی نیست؛ از حساب اختصاصی غیرمدیر با حداقل اختیار موجود استفاده کنید. توکن مدیر را وارد نکنید. HTTP محلی رمزگذاری ندارد؛ در شبکه نامطمئن از HTTPS معتبر استفاده کنید. هیچ تنظیم HA خودکار تغییر نمی‌کند.',
-        ),
+        Text(context.l10n.r19HaSafetyNote),
         TextField(
           controller: _base,
-          decoration: const InputDecoration(
-            labelText: 'نشانی LAN با IP ثابت؛ مانند http://192.168.1.2:8123',
+          decoration: InputDecoration(
+            labelText: context.l10n.r19HaLanHint,
           ),
         ),
         TextField(
           controller: _entities,
           maxLines: 5,
-          decoration: const InputDecoration(
-            labelText: 'حسگرهای مجاز؛ هر خط sensor.example=دمای باغ',
+          decoration: InputDecoration(
+            labelText: context.l10n.r19HaEntitiesHint,
           ),
         ),
         TextField(
@@ -704,16 +693,12 @@ class _HaReadSettingsPageState extends State<HaReadSettingsPage> {
         ),
         SwitchListTile(
           title: const Text('بررسی فقط‌خواندنی سلامت سیستم'),
-          subtitle: const Text(
-            'HA Doctor فقط هنگام درخواست، نسخه‌ها، سلامت پیکربندی Integrationها، منابع و بکاپ‌ها را بررسی می‌کند. فهرست وضعیت موجودیت‌ها موقتاً در تبلت پردازش می‌شود؛ اطلاعات خام خصوصی گزارش یا اینترنتی نمی‌شوند. تعمیر خودکار ندارد.',
-          ),
+          subtitle: Text(context.l10n.r19HaDoctorSafetyNote),
           value: _doctorEnabled,
           onChanged: _saving ? null : (v) => setState(() => _doctorEnabled = v),
         ),
         CheckboxListTile(
-          title: const Text(
-            'می‌دانم محدودیت GET در برنامه، اختیار سرورِ توکن را کاهش نمی‌دهد.',
-          ),
+          title: Text(context.l10n.r19HaGetAcknowledgement),
           value: _ack,
           onChanged: _saving ? null : (v) => setState(() => _ack = v == true),
         ),
@@ -721,9 +706,7 @@ class _HaReadSettingsPageState extends State<HaReadSettingsPage> {
           onPressed: _saving ? null : _save,
           child: const Text('ذخیره اتصال'),
         ),
-        const Text(
-          'نام فارسی حسگر را در پرسش بیاورید. «تاریخچه دمای باغ» فقط یک ساعت اخیر را می‌خواند. داده پنج‌دقیقه‌ای یا دوره نگهداری Recorder مفروض نیست. HA Doctor فقط پیشنهاد می‌دهد.',
-        ),
+        Text(context.l10n.r19HaSensorHelp),
         if (_status != null) Text(_status!),
       ],
     ),
