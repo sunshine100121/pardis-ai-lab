@@ -184,8 +184,11 @@ void main() {
       final previous = engine.requests.last;
       await chat.send('Hello');
       final next = engine.requests.last;
-      expect(next.system, previous.system);
-      expect(next.tools.map((t) => t.name), previous.tools.map((t) => t.name));
+      // R02 source-free greetings deliberately omit tools and their
+      // schema; the response remains a normal small-talk answer.
+      expect(previous.tools, isNotEmpty);
+      expect(next.tools, isEmpty);
+      expect(next.system, contains('This turn explicitly uses only model knowledge.'));
       expect(next.choice, 'none');
       expect(
         container.read(chatProvider).messages.last.content,
