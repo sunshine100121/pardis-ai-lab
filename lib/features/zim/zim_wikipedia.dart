@@ -263,7 +263,7 @@ class ZimWikipedia {
 
   /// The article on [query]'s subject as a read source, or null when the
   /// file has none that [WikipediaClient.bestTitle] accepts.
-  Future<SearchResult?> lookup(String query) async {
+  Future<SearchResult?> lookup(String query, {String? verifiedSourceId}) async {
     onStage?.call('open');
     final zim = await _open();
     onStage?.call('title');
@@ -293,6 +293,8 @@ class ZimWikipedia {
         archiveDate: date,
         archiveId: zim.identity,
         language: language,
+        verifiedSourceId: verifiedSourceId,
+        entryIndex: verifiedSourceId == null ? null : e.index,
       );
       if (result != null) {
         onStage?.call('complete');
@@ -312,6 +314,8 @@ class ZimWikipedia {
     String? archiveDate,
     String? archiveId,
     String? language,
+    String? verifiedSourceId,
+    int? entryIndex,
   }) {
     var (_, text) = WebPageReader.extract(html);
     return _resultFromText(
@@ -321,6 +325,8 @@ class ZimWikipedia {
       archiveDate: archiveDate,
       archiveId: archiveId,
       language: language,
+      verifiedSourceId: verifiedSourceId,
+      entryIndex: entryIndex,
     );
   }
 
@@ -331,6 +337,8 @@ class ZimWikipedia {
     String? archiveDate,
     String? archiveId,
     String? language,
+    String? verifiedSourceId,
+    int? entryIndex,
     bool limit = true,
   }) {
     text = text.trim();
@@ -347,9 +355,19 @@ class ZimWikipedia {
           orElse: () => text.split('\n').first,
         );
     final encoded = Uri.encodeComponent(title.replaceAll(' ', '_'));
+    // Only the library can supply a SHA-256 identity of the verified file.
+    // Keep the human archive name for display while making provenance
+    // auditable without exposing its SAF path or allowing cross-project hits.
+    final hasPinnedSource = verifiedSourceId != null &&
+        RegExp(r'^[0-9a-f]{64}$').hasMatch(verifiedSourceId) &&
+        archiveId != null &&
+        entryIndex != null && entryIndex >= 0;
     final url = archiveId == null
         ? 'zim://$encoded'
-        : 'zim://$archiveId/$encoded';
+        : 'zim://$archiveId/$encoded' +
+            (hasPinnedSource
+                ? '?entry=$entryIndex&source=$verifiedSourceId'
+                : '');
     return SearchResult(
       title: '$title — $file',
       url: url,
