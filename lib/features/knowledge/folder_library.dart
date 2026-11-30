@@ -501,7 +501,10 @@ class FolderLibrary {
         );
         var timedOut = false;
         try {
-          final result = await wiki.lookup(question).timeout(lookupTimeout);
+          // Bind this result to the currently verified, owner-selected file.
+          final result = await wiki
+              .lookup(question, verifiedSourceId: sourceId(f['uri'] as String))
+              .timeout(lookupTimeout);
           if (result != null) {
             found.add((100, result));
             check['code'] = 'found';
