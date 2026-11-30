@@ -29,7 +29,9 @@ import 'chat_test.dart' show TestEngine, TestModels, TestSettings, TestSearch, O
 
 class _WebSettings extends TestSettings {
   @override
-  InferenceSettings build() => super.build().copyWith(webMode: WebMode.auto);
+  // These fixtures explicitly elect ongoing news research; Auto is tested
+  // separately through the strict per-turn consent policy.
+  InferenceSettings build() => super.build().copyWith(webMode: WebMode.always);
 }
 
 final _now = DateTime.now().toUtc();
