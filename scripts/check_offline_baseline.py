@@ -85,9 +85,19 @@ for path in compatibility_paths:
                    b"    'pala_voice_android_tts_engine_v1',\n"
                    b"    'pala_voice_android_tts_voice_v1',\n"
                    b"    // Per-archive bookmarks and the last article visited are owner data.\n"
-                   b"    'pala_zim_reader_r14_v1',\n")
+                   b"    'pala_zim_reader_r14_v1',\n"
+                   b"    // Owner metadata: source selection, local file index and HA read configuration.\n"
+                   b"    // File grants and the secure-storage HA token are NOT part of this backup.\n"
+                   b"    'pala_folder_library_v1',\n"
+                   b"    'pala_ha_read_config_v1',\n")
         assert installed.count(old_key) == 1, 'R19_BACKUP_BASELINE_CHANGED'
         installed = installed.replace(old_key, new_key, 1)
+        old_excluded = b"    'device_host_access_token': 'Secret; never included in a backup.',\n"
+        new_excluded = (old_excluded
+            + b"    'pala_ha_read_token_v1': 'HA credential is in secure storage, never exported.',\n"
+            + b"    'pala_zim_read_status_v1': 'Transient read diagnostics, rebuilt per request.',\n")
+        assert installed.count(old_excluded) == 1, 'R19_SECRET_EXCLUSIONS_BASELINE_CHANGED'
+        installed = installed.replace(old_excluded, new_excluded, 1)
     if path == 'pubspec.lock':
         # Only five known video_player packages may be added. Preserve every
         # original locked package hash/version; never weaken model/data checks.
