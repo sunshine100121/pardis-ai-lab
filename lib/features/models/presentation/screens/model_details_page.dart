@@ -142,7 +142,7 @@ class ModelDetailsPage extends ConsumerWidget {
             OutlinedButton.icon(
               key: const Key('m17-enable-qwen-vision'),
               icon: const Icon(Icons.image_search_outlined),
-              label: const Text('فعال‌سازی بینایی برای Qwen موجود'),
+              label: Text(context.l10n.r19VisionExistingModel),
               onPressed: () async {
                 final projector = visionProjectors['qwen35-4b-iq4nl'];
                 if (projector == null) return;
@@ -150,15 +150,7 @@ class ModelDetailsPage extends ConsumerWidget {
                   context: context,
                   builder: (dialog) => AlertDialog(
                     title: const Text('فعال‌سازی تحلیل عکس'),
-                    content: Text(
-                      'مدل Qwen موجود حفظ می‌شود. فقط فایل بینایی '
-                      'سازگار با حجم حدود '
-                      '${(projector.sizeBytes / 1048576).round()} مگابایت '
-                      'از منبع مشخص بارگیری و بررسی می‌شود. '
-                      'این کار یک‌باره است؛ بدون موافقت شما دانلود آغاز نمی‌شود. '
-                      'بعد از آن مدل باید یک‌بار دوباره بارگذاری شود. '
-                      'مصرف RAM روی تبلت هنوز نیازمند آزمون است.',
-                    ),
+                    content: Text(context.l10n.r19VisionAttachmentSafety((projector.sizeBytes / 1048576).round())),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(dialog, false),
