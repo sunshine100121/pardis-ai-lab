@@ -268,7 +268,12 @@ void main() {
     await tester.tap(find.byKey(const Key('helper-live-toggle')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Draft the design'), findsOneWidget);
-    // The separate Windows pane used to omit both widgets.
+    // HelperJobs normally opens the first job expanded. Normalize to
+    // folded state before mounting Windows so the two toggle paths are
+    // deterministic and do not depend on the previous phone strip.
+    if (container.read(helperJobsProvider).expanded) {
+      container.read(helperJobsProvider.notifier).toggle();
+    }
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -280,8 +285,8 @@ void main() {
         ),
       ),
     );
-    // Mobile strip expansion is local to the strip. Windows starts
-    // folded; the user opens its full agent cards with one explicit tap.
+    // The test starts Windows folded by explicit state selection; the user
+    // opens full agent cards with one tap.
     final agentCard = find.byKey(
       Key('agent-card-${container.read(helperJobsProvider).jobs.single.id}'),
     );
