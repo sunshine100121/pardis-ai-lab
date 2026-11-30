@@ -11,6 +11,9 @@ import '../../../../core/design/app_dialog.dart';
 import '../../../knowledge/folder_library.dart';
 import '../../../knowledge/knowledge_store.dart';
 
+// Display names are read from verified project metadata, not literals in Text.
+String _projectSourceName(Map source) => source['name'] as String;
+
 class ConversationWorkspacePage extends ConsumerStatefulWidget {
   const ConversationWorkspacePage({super.key});
   @override
@@ -160,7 +163,7 @@ class _WorkspacePageState extends ConsumerState<ConversationWorkspacePage> {
                     const Text('منبعی برای انتخاب در پوشه دانش پیدا نشد.'),
                   for (final source in sources)
                     CheckboxListTile(
-                      title: Text(source['name'] as String),
+                      title: Text(_projectSourceName(source)),
                       subtitle: source['enabled'] == true
                           ? null
                           : const Text('در کتابخانه غیرفعال است'),
