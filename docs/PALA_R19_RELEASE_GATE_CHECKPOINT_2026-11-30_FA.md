@@ -66,3 +66,9 @@
 - `test/data_safety_test.dart`: حفاظت تنظیمات ZIM و HA در بازیابی، و تضمین عدم بازگشت توکن/diagnostic از بکاپ با مقدار canary بی‌ضرر سنجیده می‌شود. `scripts/check_offline_baseline.py` فقط دو افزودن دقیق را به baseline مجاز می‌شمارد؛ مقایسه bytes با baseline از GitHub انجام شد و تفاوت مجاز دقیقاً منطبق است.
 - Commits: `1d24e9c9`، `60e1de7f`، `a81065df`. آزمون جدید **بدون APK**: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46368066333؛ نتیجه هنگام ثبت `IN_PROGRESS` و نه PASS قطعی.
 - R19 full-suite با ۴۱ خطای قدیمی همچنان جداگانه مسدود است. `SIGNED_APK=NO`، `TABLET_INSTALL=NO`، `LIVE_DATA_VERIFIED=NO`. هیچ تستی برای سبز کردن ظاهری حذف/Skip نشده است.
+
+## نتیجه قطعی اجرای حفاظت داده و STT — ۳۰ نوامبر ۲۰۲۶
+- **تأیید نهایی** workflow `46368066333`: `SUCCESS`، **۲۸ PASS / ۰ FAIL**. تمام گام‌های `Verify protected baseline and frozen dependencies`، `Prepare generated database code`، `Analyze changed files`، `Verify encrypted backup and offline speech failures` موفق شدند.
+- تایید بکاپ و Restore شامل حافظه شخصی، موتورهای STT/TTS و Gyro، ZIM bookmarks/reader، وضعیت کتابخانه، تنظیمات خواندنی HA؛ توکن Home Assistant از backup عمداً حذف شده و diagnostics موقت ZIM به بکاپ نمی‌رود.
+- **محدوده نتیجه:** فقط گیت متمرکز، نه full-suite قبلی با ۴۱ FAIL. `R19_FOCUSED_TESTS=PASS`، `R19_FULL_GATE=BLOCKED`، `SIGNED_APK=NO`، `TABLET=UNCHANGED`، `LIVE_DEVICE_TEST=NOT_VERIFIED`. حذف برنامه یا Clear Data ممنوع.
+- لینک شاهد: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46368066333
