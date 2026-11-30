@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ondevice_llm/core/providers/shared_providers.dart';
 import 'package:ondevice_llm/data/local/database/app_database.dart';
 import 'package:ondevice_llm/features/chat/presentation/providers/chat_provider.dart';
@@ -157,6 +158,9 @@ class _PhoneEngine extends TestEngine {
 }
 
 void main() {
+  // Every independent chat test starts with a readable, empty project workspace.
+  SharedPreferences.setMockInitialValues({});
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   test('tool markup inside code is kept (P2-52)', () {
     const code =
         'Example:\n```xml\n<tool_call>\n{"name": "x"}\n</tool_call>\n```\n'
