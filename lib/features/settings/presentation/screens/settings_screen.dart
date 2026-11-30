@@ -46,6 +46,18 @@ enum SettingsPart { assistant, voice, data, advanced, about }
 /// Layer 2 (North Star 6.6): the short screen. Everything numeric lives one
 /// tap deeper under ADVANCED. With [only], just that part is drawn, as the
 /// desktop settings panel shows each part as its own category.
+// Keep language IDs in the locale mapper, not in a visible Text argument.
+String _palaLocaleLabel(BuildContext context, String code) => switch (code) {
+  'en' => context.l10n.languageEnglish,
+  'fr' => context.l10n.languageFrench,
+  'es' => context.l10n.languageSpanish,
+  'fa' => 'فارسی',
+  _ => context.byFormFactor(
+    context.l10n.languageSystem,
+    context.l10n.desktopLanguageSystem,
+  ),
+};
+
 class SettingsScreen extends ConsumerWidget {
   final SettingsPart? only;
   const SettingsScreen({super.key, this.only});
@@ -348,16 +360,7 @@ class SettingsScreen extends ConsumerWidget {
                           for (final code in supportedLanguageCodes)
                             DropdownMenuItem(
                               value: code,
-                              child: Text(switch (code) {
-                                'en' => context.l10n.languageEnglish,
-                                'fr' => context.l10n.languageFrench,
-                                'es' => context.l10n.languageSpanish,
-                                'fa' => 'فارسی',
-                                _ => context.byFormFactor(
-                                  context.l10n.languageSystem,
-                                  context.l10n.desktopLanguageSystem,
-                                ),
-                              }),
+                              child: Text(_palaLocaleLabel(context, code)),
                             ),
                         ],
                         onChanged: (v) => v == null
