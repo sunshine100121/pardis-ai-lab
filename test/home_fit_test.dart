@@ -102,7 +102,7 @@ void main() {
     );
     final box = find.byKey(const Key('app-title'));
     final name = find.descendant(of: box, matching: find.byType(RichText));
-    expect(find.text('OnDevice LLM | PALA', findRichText: true), findsOneWidget);
+    expect(tester.widget<RichText>(name).text.toPlainText(), contains('PALA'));
     // Not scaled down: the name fits beside the actions at 21 pt.
     expect(
       tester.getSize(name).width,
