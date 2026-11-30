@@ -48,6 +48,8 @@ class LocalBackupService {
     'pala_voice_tts_model_choice_v1',
     'pala_voice_android_tts_engine_v1',
     'pala_voice_android_tts_voice_v1',
+    // Per-archive bookmarks and the last article visited are owner data.
+    'pala_zim_reader_r14_v1',
     _schedules,
   ];
 
