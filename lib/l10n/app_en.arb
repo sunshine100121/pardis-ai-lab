@@ -1296,6 +1296,7 @@
   "uiChatScreenActionsUseSelection": "Use selection",
   "uiChatScreenActionsReviewDocument": "Review document",
   "uiChatBubbleChooseQuestionVersion": "Choose question version",
+  "uiChatBubbleImageOmitted": "Image omitted",
   "uiChatBubbleSources": "Sources",
   "uiChatBubbleKnowledgeLibrary": "Knowledge library",
   "uiChatBubbleSponsoredNotUsed": "Sponsored (not used)",
