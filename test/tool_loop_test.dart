@@ -150,7 +150,9 @@ class _PhoneEngine extends TestEngine {
       yield '<tool_call>{"name":"set_timer","arguments":{"minutes":5}}</tool_call>';
     } else {
       metrics = {'supportsTools': true, 'toolCalls': const []};
-      yield toolChoice == 'none'
+      // No tool is invokable in a source-free turn even with a generic
+      // auto hint, so the mocked model should answer normal small talk.
+      yield toolChoice == 'none' || tools.isEmpty
           ? 'Hello! How can I help?'
           : 'Your timer card is ready.';
     }
