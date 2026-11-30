@@ -12,3 +12,6 @@ Owner requested repair of grouped chat, tools, memory and UI regressions without
 - Updated test permissions to explicit Always only where owner opt-in is the scenario, preserved Auto fail-closed in production; updated folded Windows helper and source-free chat tests.
 - Added direct hobby statement learning with safety tests; protected main model/DB/secret material unchanged. Indexed ZIM regression now emits refusal details.
 - Re-run same 21-suite integration before any release build. APK and tablet remain untouched.
+
+## Rebuilt single-source syntax from parent commit
+- R19 narrow hobby recognizer source was rebuilt from pre-change 68e32442 with 7 added lines rather than accidental string-replacement duplication; checked 1 class, 1 fact method, exact owner regex. Fix commit b31fc54. CI has to pass full analysis before testing. No APK.
