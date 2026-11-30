@@ -99,3 +99,10 @@
 - fixtureها با قواعد واقعی حریم خصوصی هماهنگ شدند: greeting هیچ ابزار واقعی ندارد حتی با toolChoice generic؛ پروژه بدون منبع فقط مکالمه بدون منبع را می‌سنجد؛ Remote بدون اجازه اینترنت مدل محلی را prime می‌کند، با Always صریح از آن اجتناب می‌کند؛ اظهار صریح Hobby دیگر به استخراج مجدد مدل نیاز ندارد.
 - اجرای بعدی (فقط کد/تست، **بدون APK**) https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46379335096 ؛ هنگام ثبت نتیجه `PENDING` و نه success قطعی.
 - `SIGNED_APK=NO`، `TABLET_INSTALL=NO`، `LIVE_TABLET_BACKUP_RESTORE=NOT_VERIFIED`. داده‌های واقعی، مدل Qwen، فایل‌های GGUF/ZIM، گواهی امضا و تنظیمات نصب‌شده تبلت دست‌نخورده‌اند.
+
+## R19 — دومین نتیجه یکپارچه، اصلاح ایمنی cache پروژه (۳۰ نوامبر)
+- اجرا `46379335096` با **۳۹۸ PASS / ۳ FAIL** تمام شد. مراحل static protection، codegen، تحلیل همه کدها و PDFium موفق بودند. آزمون ZIM scoped source ID/entry و header موبایل PALA پاس شد.
+- سه شکست: FakeEngine آزمون tools با اینکه هیچ tool ارائه نشده بود بر اساس `auto` کارت تایمر می‌نوشت؛ در تست اصلاح شد که ابزار خالی به جواب عادی بینجامد. آزمون project prime نشان داد یادداشت global pinned به cache priming پروژه وارد می‌شود اما در real turn نمی‌آید: **نقص واقعی ایزولاسیون**. اکنون `primeLoadedModel` قبل از warmup برای پروژه، `memoryEnabled/toolsEnabled/toolWeb/researchLoop/searchQueryPlanning/remoteWebResearch/remoteEnabled` را مثل مسیر اجرای ایمن خاموش می‌کند؛ تست prime و real هر دو نبودن خاطره شخصی سراسری را تأیید می‌خواهند. آن خاطره واقعاً پاک نشده است.
+- ممیزی `audit_followup_english_literals_test.dart` همچنان رشد literalهای لاتین در ۴ فایل presentation را گزارش کرد؛ نیازمند محلی‌سازی واقعی است. سخت‌گیری یا baseline تست پایین نیامد.
+- Run تجمیعی بعد از این دو اصلاح: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46380053657 ؛ نتیجه هنگام ثبت: `IN_PROGRESS`. **نه Success نهایی، نه APK** تا پایان همه گیت‌ها.
+- `SIGNED_APK=NO`, `TABLET_INSTALL=NO`, `USER_DATA_CHANGED=NO`; شاخه code در GitHub تغییر کرده، نه داده Galaxy Tab، کلیدهای امضا، فایل‌های GGUF/ZIM یا تنظیمات مالک.
