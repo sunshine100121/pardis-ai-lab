@@ -1,0 +1,66 @@
+name: PALA R19 consolidated chat, tools, memory and UI regression (NO APK)
+on:
+  push:
+    branches: [pala/integrated-m01-m06-tablet-2026-11-23]
+    paths: [docs/PALA_R19_INTEGRATED_REGRESSION.trigger]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Verify immutable runtime and dependency lock
+        run: |
+          set -euo pipefail
+          python3 scripts/check_offline_baseline.py
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Generate source and translations
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          flutter gen-l10n
+      - name: Analyze repository source
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Prepare offline PDFium fixture
+        run: |
+          set -euo pipefail
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
+      - name: Integrated original failures and protected-data regression
+        run: |
+          set -euo pipefail
+          flutter test --concurrency=1 --reporter expanded \
+            test/tool_loop_test.dart \
+            test/helper_chat_test.dart \
+            test/news_pipeline_test.dart \
+            test/remote_brain_test.dart \
+            test/goal_chat_test.dart \
+            test/completion_features_test.dart \
+            test/tidy_2026_10_20_test.dart \
+            test/offline_zim_chat_test.dart \
+            test/chat_prime_test.dart \
+            test/home_fit_test.dart \
+            test/settings_test.dart \
+            test/settings_widgets_test.dart \
+            test/widget_test.dart \
+            test/helper_screen_test.dart \
+            test/goal_workflow_regression_test.dart \
+            test/roadmap_research_test.dart \
+            test/audit_followup_english_literals_test.dart \
+            test/local_chat_routing_test.dart \
+            test/data_safety_test.dart \
+            test/offline_dictation_test.dart
+      - name: Confirm no new APK
+        run: echo 'R19_INTEGRATED_PASS, no APK built and no tablet mutation'
