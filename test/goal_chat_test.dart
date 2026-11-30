@@ -15,9 +15,10 @@ import 'package:ondevice_llm/features/models/presentation/providers/model_manage
 import 'package:ondevice_llm/features/settings/domain/entities/inference_settings.dart';
 import 'package:ondevice_llm/features/settings/presentation/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ondevice_llm/features/chat/presentation/providers/online_turn_permission.dart';
 
 import 'chat_test.dart'
-    show TestEngine, TestModels, TestReader, TestSearch, TestSettings;
+    show TestEngine, TestModels, TestReader, TestSearch, TestSettings, OwnerApprovedWebTurnForChatTests;
 
 class _WebOn extends TestSettings {
   @override
@@ -43,6 +44,7 @@ void main() {
         modelManagerProvider.overrideWith(TestModels.new),
         duckDuckGoScraperProvider.overrideWithValue(search),
         webPageReaderProvider.overrideWithValue(TestReader()),
+        onlineTurnPermissionProvider.overrideWith(OwnerApprovedWebTurnForChatTests.new),
       ],
     );
   });
