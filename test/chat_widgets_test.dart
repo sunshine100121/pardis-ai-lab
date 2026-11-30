@@ -347,7 +347,9 @@ void main() {
     expect(find.text('+1'), findsOneWidget);
     await tester.tap(find.byKey(const Key('sources-all')));
     await tester.pumpAndSettle();
-    expect(find.text('1 reference · 1 sponsored'), findsOneWidget);
+    // The localized disclosure names the evidence and sponsored result
+    // separately; it never treats paid placement as retrieved evidence.
+    expect(find.text('1 Sources · 1 Sponsored (not used)'), findsOneWidget);
     expect(find.text('Sponsored (not used)'), findsOneWidget);
     expect(find.text('Buy now'), findsOneWidget);
     expect(find.textContaining('[null]'), findsNothing);
