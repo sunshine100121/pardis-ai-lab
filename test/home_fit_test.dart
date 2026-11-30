@@ -78,7 +78,7 @@ void main() {
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('the header shows all of "OnDevice LLM" at full size', (
+  testWidgets('the header shows the complete PALA title at full size', (
     tester,
   ) async {
     await _pump(
@@ -102,7 +102,7 @@ void main() {
     );
     final box = find.byKey(const Key('app-title'));
     final name = find.descendant(of: box, matching: find.byType(RichText));
-    expect(find.text('OnDevice LLM', findRichText: true), findsOneWidget);
+    expect(find.text('OnDevice LLM | PALA', findRichText: true), findsOneWidget);
     // Not scaled down: the name fits beside the actions at 21 pt.
     expect(
       tester.getSize(name).width,
