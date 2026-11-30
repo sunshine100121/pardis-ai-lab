@@ -58,3 +58,11 @@
 - آزمون inventory همه کلیدهای جاافتاده را **یک‌جا** گزارش می‌کند تا رفت‌وبرگشت‌های تست CI کاهش یابد، بدون حذف یا تضعیف assertion.
 - اجرای تازه فقط سورس/بکاپ/STT، بدون APK: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46367188347 ؛ هنگام ثبت `IN_PROGRESS`. نتیجه قطعی آن باید از GitHub خوانده شود.
 - گیت جامع قبلی ۴۱ FAIL همچنان مسدودکننده است. موارد Tool/Memory/News/Remote و UI نیازمند اصلاح مستقل هستند؛ **هیچ ساخت APK، امضا، نصب یا ادعای Rollback انجام نشده است**.
+
+## R19 — شکست چهارم گیت محدود و اصلاح کامل inventory (۳۰ نوامبر)
+- آخرین گیت محدود ناموفق: `46367188347`، **27 passed / 1 failed**. آزمون داده نشان داد چهار کلید در لیست backup/exclusion ثبت نشده‌اند: `pala_folder_library_v1`، `pala_zim_read_status_v1`، `pala_ha_read_config_v1` و `pala_ha_read_token_v1`.
+- بررسی کد واقعی: `pala_folder_library_v1` فهرست منابع، انتخاب مالک و ایندکس محلی محدودشده است؛ `pala_zim_read_status_v1` صرفاً diagnostic موقت است. `pala_ha_read_config_v1` تنظیمات اتصال **خواندنی** و mapping حسگرها را نگه می‌دارد؛ `pala_ha_read_token_v1` کلید credential در `FlutterSecureStorage` است.
+- اصلاح `LocalBackupService`: فهرست منابع و تنظیمات بدون رمز HA به `backedUpPreferenceKeys` اضافه شد؛ تشخیص وضعیت موقت و **توکن محرمانه** به `excludedPreferenceKeys` اضافه شدند. توکن هیچ‌گاه از SecureStorage وارد Backup نمی‌شود؛ امکان اتصال پس از بازیابی روی دستگاه جدید نیازمند تأیید دسترسی فایل SAF و احراز هویت Home Assistant است. فایل‌های اصلی ZIM/GGUF/PDF کپی نشده‌اند.
+- `test/data_safety_test.dart`: حفاظت تنظیمات ZIM و HA در بازیابی، و تضمین عدم بازگشت توکن/diagnostic از بکاپ با مقدار canary بی‌ضرر سنجیده می‌شود. `scripts/check_offline_baseline.py` فقط دو افزودن دقیق را به baseline مجاز می‌شمارد؛ مقایسه bytes با baseline از GitHub انجام شد و تفاوت مجاز دقیقاً منطبق است.
+- Commits: `1d24e9c9`، `60e1de7f`، `a81065df`. آزمون جدید **بدون APK**: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46368066333؛ نتیجه هنگام ثبت `IN_PROGRESS` و نه PASS قطعی.
+- R19 full-suite با ۴۱ خطای قدیمی همچنان جداگانه مسدود است. `SIGNED_APK=NO`، `TABLET_INSTALL=NO`، `LIVE_DATA_VERIFIED=NO`. هیچ تستی برای سبز کردن ظاهری حذف/Skip نشده است.
