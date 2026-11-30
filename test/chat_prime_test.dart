@@ -270,10 +270,11 @@ void main() {
       prime.messages.first['content'],
       contains('Keep explanations brief.'),
     );
-    expect(prime.messages.first['content'], contains('I prefer metric units.'));
+    expect(prime.messages.first['content'], isNot(contains('I prefer metric units.')),
+        reason: 'Global pinned memory cannot leak into a project cache.');
     // A project with no approved files must refuse external factual research.
-    // Its source-free greeting still uses the preset, project and pinned note
-    // without offering tools or opening the web.
+    // Its source-free greeting retains project instructions, not global
+    // personal notes, and offers no external tool.
     await container
         .read(chatProvider.notifier)
         .send('Hello', learn: false);
@@ -281,7 +282,8 @@ void main() {
     final realSystem = real.messages.first['content'] as String;
     expect(realSystem, contains('Use concrete scientific examples.'));
     expect(realSystem, contains('Keep explanations brief.'));
-    expect(realSystem, contains('I prefer metric units.'));
+    expect(realSystem, isNot(contains('I prefer metric units.')),
+        reason: 'Project and global personal-memory scopes are separate.');
     expect(real.tools, isEmpty);
   });
 
