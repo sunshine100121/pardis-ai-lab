@@ -234,7 +234,7 @@ typedef _Planned = ({
 /// what the web gave.
 typedef _Found = ({
   RetrievalPlan plan,
-  ({String system, String notes, String researchNotes, List<String> facts})
+  ({String system, String notes, String researchNotes, String pinnedNotes, List<String> facts})
   shared,
   bool timely,
   bool researchTurn,
