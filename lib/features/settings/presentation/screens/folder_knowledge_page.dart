@@ -387,6 +387,8 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
           for (final f in files)
             Builder(
               builder: (context) {
+                final sourceLabel = f['name'] as String;
+                final isIndexing = _indexingUri == f['uri'];
                 final isZim = (f['name'] as String).toLowerCase().endsWith(
                   '.zim',
                 );
@@ -399,7 +401,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SwitchListTile(
-                      title: Text(f['name'] as String),
+                      title: Text(sourceLabel),
                       secondary:
                           (f['name'] as String).toLowerCase().endsWith('.zim')
                           ? IconButton(
@@ -485,7 +487,7 @@ class _FolderKnowledgePageState extends ConsumerState<FolderKnowledgePage> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    _indexingUri == f['uri']
+                                    isIndexing
                                         ? 'در حال نمایه‌سازی'
                                         : progress.label,
                                   ),
