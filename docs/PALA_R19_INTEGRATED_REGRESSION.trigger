@@ -22,3 +22,9 @@ Owner requested repair of grouped chat, tools, memory and UI regressions without
 - Source-free greeting test checks zero offered tools; source-preserving project prime test uses a greeting; remote prime requires explicit Always. Safe declared hobby extraction test updated.
 - Reused existing translations for source/sponsor counters; new image-fallback text is translated in en/fa/fr/es. No release, no APK, no device change.
 - One integrated test run follows this trigger. Audit policy not disabled or baselines raised.
+
+## Project memory-leak guard and 398/3 follow-up
+- Run 46379335096: 398 PASS / 3 FAIL. Verified scoped ZIM citation, mobile title width, and all other included tests pass; only tool fake's choice handling, project prompt priming and Latin-string audit remain.
+- Fixed mock to answer smalltalk when offered tools=[]; R19 did NOT alter user tools or production tool authorization.
+- Hardened real project priming: no global pinned memory or remote/tool cache prefix can be warmed in a separate project; test asserts absence in both prime and real prompt. No user data/database is changed, and private note remains intact outside project.
+- Strict English-visible-literals audit is still included, unchanged, and must not be waived. This trigger runs same consolidated gate to verify changes; no APK.
