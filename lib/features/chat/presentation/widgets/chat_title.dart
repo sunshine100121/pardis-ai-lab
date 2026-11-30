@@ -24,13 +24,10 @@ class ChatTitle extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           child: Text.rich(
             TextSpan(
-              text: context.l10n.appTitle,
-              children: [
-                TextSpan(
-                  text: ' | PALA',
-                  style: TextStyle(color: c.accent),
-                ),
-              ],
+              // The app is branded PALA. Keeping the former upstream product
+              // name beside it clipped the 21pt header on narrow phones.
+              text: 'PALA',
+              style: TextStyle(color: c.accent),
             ),
             style: context.text.headline.copyWith(fontSize: 21),
             maxLines: 1,
