@@ -191,7 +191,7 @@ void main() {
       final call = engine.calls.single;
       final names = call.tools.map((t) => t.name).toSet();
       expect(names, containsAll(['search_web', 'read_url']));
-      expect(call.toolChoice, 'auto', reason: 'the model decides');
+      expect(call.toolChoice, 'required', reason: 'owner Always policy requires a verified first web tool');
       final system = call.messages.first['content'] as String;
       expect(system, contains(TurnPrompts.remoteBrainText));
       expect(system, contains('Today is'));
