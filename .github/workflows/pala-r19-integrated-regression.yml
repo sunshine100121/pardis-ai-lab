@@ -61,6 +61,7 @@ jobs:
             test/audit_followup_english_literals_test.dart \
             test/local_chat_routing_test.dart \
             test/data_safety_test.dart \
-            test/offline_dictation_test.dart
+            test/offline_dictation_test.dart \
+            test/memory_statements_test.dart
       - name: Confirm no new APK
         run: echo 'R19_INTEGRATED_PASS, no APK built and no tablet mutation'
