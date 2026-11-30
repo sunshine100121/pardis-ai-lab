@@ -50,6 +50,10 @@ class LocalBackupService {
     'pala_voice_android_tts_voice_v1',
     // Per-archive bookmarks and the last article visited are owner data.
     'pala_zim_reader_r14_v1',
+    // Owner metadata: source selection, local file index and HA read configuration.
+    // File grants and the secure-storage HA token are NOT part of this backup.
+    'pala_folder_library_v1',
+    'pala_ha_read_config_v1',
     _schedules,
   ];
 
@@ -61,6 +65,8 @@ class LocalBackupService {
     'desktop.modelsFolder': 'Device-local model paths.',
     'desktop.previousModelFolders': 'Device-local model paths.',
     'device_host_access_token': 'Secret; never included in a backup.',
+    'pala_ha_read_token_v1': 'HA credential is in secure storage, never exported.',
+    'pala_zim_read_status_v1': 'Transient read diagnostics, rebuilt per request.',
     'remote_usage_v1': 'Device-local usage accounting.',
     'benchmarks_v1': 'Device-specific performance measurements.',
     'desktop_tune_receipts_v1': 'Device-specific performance measurements.',
