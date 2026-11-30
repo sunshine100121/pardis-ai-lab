@@ -129,7 +129,8 @@ void main() {
         UserMemory.needsModelExtraction(
           'I am a chef. My hobby is restoring motorcycles.',
         ),
-        isTrue,
+        isFalse,
+        reason: 'Both statements are now explicitly and safely extracted without another model call.',
       );
       expect(
         UserMemory.needsModelExtraction('Hi, I am a chef. What are you?'),
