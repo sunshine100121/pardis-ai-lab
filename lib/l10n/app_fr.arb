@@ -918,6 +918,7 @@
   "uiChatScreenActionsUseSelection": "Utiliser la sélection",
   "uiChatScreenActionsReviewDocument": "Document de révision",
   "uiChatBubbleChooseQuestionVersion": "Choisir la version de la question",
+  "uiChatBubbleImageOmitted": "Image non affichée",
   "uiChatBubbleSources": "Sources",
   "uiChatBubbleKnowledgeLibrary": "Bibliothèque de connaissances",
   "uiChatBubbleSponsoredNotUsed": "Sponsorisé (non utilisé)",
