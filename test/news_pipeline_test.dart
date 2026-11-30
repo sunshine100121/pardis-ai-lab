@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ondevice_llm/features/chat/presentation/providers/online_turn_permission.dart';
 import 'package:ondevice_llm/core/l10n/l10n.dart';
 import 'package:ondevice_llm/core/providers/shared_providers.dart';
 import 'package:ondevice_llm/data/local/database/app_database.dart';
@@ -23,7 +25,7 @@ import 'package:ondevice_llm/features/settings/domain/entities/inference_setting
 import 'package:ondevice_llm/features/settings/presentation/providers/settings_provider.dart';
 import 'package:ondevice_llm/features/tools/domain/tool_spec.dart';
 
-import 'chat_test.dart' show TestEngine, TestModels, TestSettings, TestSearch;
+import 'chat_test.dart' show TestEngine, TestModels, TestSettings, TestSearch, OwnerApprovedWebTurnForChatTests;
 
 class _WebSettings extends TestSettings {
   @override
@@ -455,6 +457,7 @@ void main() {
     late _FakeDesk desk;
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
       db = AppDatabase.forTesting(NativeDatabase.memory());
       engine = TestEngine();
       search = TestSearch();
@@ -482,6 +485,8 @@ void main() {
           duckDuckGoScraperProvider.overrideWithValue(search),
           webPageReaderProvider.overrideWithValue(reader),
           newsDeskProvider.overrideWithValue(desk),
+          // Explicit owner consent is simulated only for this offline-fixture test.
+          onlineTurnPermissionProvider.overrideWith(OwnerApprovedWebTurnForChatTests.new),
         ],
       );
     });
