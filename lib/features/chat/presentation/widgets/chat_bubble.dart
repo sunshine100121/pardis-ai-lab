@@ -786,7 +786,7 @@ class _AssistantTurn extends StatelessWidget {
                   blockSyntaxes: const [MermaidFenceSyntax()],
                   inlineSyntaxes: [MathSyntax()],
                   imageBuilder: (uri, title, alt) =>
-                      Text(alt ?? '[Image omitted]'),
+                      Text(alt ?? context.l10n.uiChatBubbleImageOmitted),
                   onTapLink: (_, href, _) async {
                     if (href != null) {
                       try {
