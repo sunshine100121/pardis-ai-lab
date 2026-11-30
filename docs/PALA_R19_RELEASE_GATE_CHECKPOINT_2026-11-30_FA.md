@@ -89,3 +89,13 @@
 - فایل دقیقاً از parent سالم `68e32442403f1c6ab20cb2308a95db8d701ea527` دوباره ساخته شد؛ تنها ۷ خط محافظت‌شده برای عبارت صریح `My hobby is ...` اضافه شد و تکرار تعریف کلاس/متد به‌طور جداگانه کنترل شد. Commit اصلاح `b31fc54b`.
 - اجرای تجمیعی بعدی: https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46378007097 ؛ در زمان ثبت نتیجه `PENDING`.
 - گیت انتشار کامل R19 هنوز `BLOCKED`. `SIGNED_APK=NO`، `TABLET_CHANGED=NO`، `GITHUB_FOCUSED_DATA_VOICE=28/28_PASS`. اجرای یکپارچه باید از analyze و همه آزمون‌های مناسب عبور کند؛ هیچ skip/soft-fail اضافه نشده است.
+
+## مرحله گروه‌بندی و اصلاح R19 — نتیجه جدید و آزمون جاری (۳۰ نوامبر)
+- اجرای `46378007097`: مراحل baseline، dependency lock، generation، analyzer و PDFium پاس شدند؛ **394 PASS / 7 FAIL** در مجموعه ۲۱ فایل آزمون. این نتیجه به‌معنای قبولی full suite یا آماده‌بودن APK نیست.
+- خطاهای باقی‌مانده در آن اجرا: راهنمای tool-choice بی‌خطر در small-talk، اعتبار منبع انتخاب‌شده ZIM، دو fixture priming/project/remote، عنوان ۲۱pt در صفحه باریک، رشد متن لاتین در آزمون سخت‌گیرانه محلی‌سازی، یک assertion قدیمی درباره نیاز به استخراج Hobby با مدل.
+- اصلاح منبع ZIM: `ZimWikipedia.lookup` شناسه `verifiedSourceId` را فقط از `FolderLibrary.searchDetailed` پس از بررسی فایل دریافت می‌کند؛ استناد شامل `entry` و هش source می‌شود، ولی نام انسانی آرشیو حفظ می‌شود. `ProjectEvidenceScope.verify` دست‌نخورده است و فقط فایل مجاز را می‌پذیرد. آزمون اضافه شد که source هش‌شده باید دقیقاً برابر SHA256 شناسه `garden.zim` منتخب باشد و entry داشته باشد؛ مسیر SAF خام افشا نمی‌شود.
+- برند ChatTitle فقط `PALA` با اندازه کامل ۲۱pt است تا از بریدگی عنوان قدیمی در موبایل جلوگیری شود؛ نوار زیرعنوان مدل حفظ است.
+- برای حباب گفتگو، برچسب Sponsored/Source از کلیدهای موجود ترجمه استفاده می‌کند؛ متن fallback تصویر اکنون در `en/fa/fr/es` ترجمه دارد. سخت‌گیری آزمون حسابرسی رشد متن لاتین و baseline آن تغییر نکرده است.
+- fixtureها با قواعد واقعی حریم خصوصی هماهنگ شدند: greeting هیچ ابزار واقعی ندارد حتی با toolChoice generic؛ پروژه بدون منبع فقط مکالمه بدون منبع را می‌سنجد؛ Remote بدون اجازه اینترنت مدل محلی را prime می‌کند، با Always صریح از آن اجتناب می‌کند؛ اظهار صریح Hobby دیگر به استخراج مجدد مدل نیاز ندارد.
+- اجرای بعدی (فقط کد/تست، **بدون APK**) https://github.com/sunshine100121/pardis-ai-lab/actions/runs/46379335096 ؛ هنگام ثبت نتیجه `PENDING` و نه success قطعی.
+- `SIGNED_APK=NO`، `TABLET_INSTALL=NO`، `LIVE_TABLET_BACKUP_RESTORE=NOT_VERIFIED`. داده‌های واقعی، مدل Qwen، فایل‌های GGUF/ZIM، گواهی امضا و تنظیمات نصب‌شده تبلت دست‌نخورده‌اند.
