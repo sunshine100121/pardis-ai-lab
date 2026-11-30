@@ -22,7 +22,8 @@ import 'chat_test.dart'
 
 class _WebOn extends TestSettings {
   @override
-  InferenceSettings build() => super.build().copyWith(webMode: WebMode.auto);
+  // Goal research is explicitly enabled for this isolated test only.
+  InferenceSettings build() => super.build().copyWith(webMode: WebMode.always);
 }
 
 void main() {
