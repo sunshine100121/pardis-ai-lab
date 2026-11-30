@@ -1751,7 +1751,7 @@ class ChatNotifier extends _ChatBase
     // searches and its report (review #10, round 3).
     final researching = researchTurn || found.plan.mode == RetrievalMode.search;
     t.usedMemoryNotes = t.modelOnly
-        ? ''
+        ? shared.pinnedNotes
         : researching
         ? shared.researchNotes
         : shared.notes;
@@ -4125,7 +4125,7 @@ class ChatNotifier extends _ChatBase
   /// turn and [researchNotes] for one that researches (pinned notes and how
   /// to answer only), and every note, for learning after the answer.
   Future<
-    ({String system, String notes, String researchNotes, List<String> facts})
+    ({String system, String notes, String researchNotes, String pinnedNotes, List<String> facts})
   >
   _baseSystem(
     String input, {
@@ -4138,6 +4138,7 @@ class ChatNotifier extends _ChatBase
     var facts = const <String>[];
     var notes = '';
     var researchNotes = '';
+    var pinnedNotes = '';
     final baseSystem = StringBuffer(
       (spoken ?? _spoken)
           ? AppConstants.spokenSystemPrompt
@@ -4204,6 +4205,7 @@ class ChatNotifier extends _ChatBase
           system: baseSystem.toString(),
           notes: '',
           researchNotes: '',
+          pinnedNotes: '',
           facts: const <String>[],
         );
       }
@@ -4219,6 +4221,9 @@ class ChatNotifier extends _ChatBase
           [for (final i in selected) memories[i].content],
           notedAt: [for (final i in selected) memories[i].updatedAt],
         );
+        // Model-only small talk keeps explicitly pinned owner facts, not
+        // unrelated unpinned notes; it never opens retrieval tools.
+        pinnedNotes = pinned.isEmpty ? '' : block(pinned.toList());
         notes = block(
           UserMemory.relevant(
             input,
@@ -4236,6 +4241,7 @@ class ChatNotifier extends _ChatBase
       system: baseSystem.toString(),
       notes: notes,
       researchNotes: researchNotes,
+      pinnedNotes: pinnedNotes,
       facts: facts,
     );
   }
