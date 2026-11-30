@@ -61,7 +61,11 @@ void main() {
       expect(find.text('Private by default'), findsOneWidget);
       // The model row, and Voice › Conversation model (the loaded model
       // answers when Qwen3.5 0.8B is not downloaded).
-      expect(find.text('Test Model'), findsNWidgets(2));
+      expect(find.text('Test Model'), findsOneWidget);
+      // R20 moved voice conversation model behind the clear one-tap path.
+      expect(find.byKey(const Key('r20-open-conversation')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('r20-open-conversation')));
+      await tester.pump();
       expect(
         find.descendant(
           of: find.byKey(const Key('conversation-model')),
@@ -69,6 +73,8 @@ void main() {
         ),
         findsOneWidget,
       );
+      await tester.tap(find.byKey(const Key('r20-voice-back')));
+      await tester.pump();
       expect(find.text('Advanced'), findsOneWidget);
       for (final row in [
         'Context & batch',
