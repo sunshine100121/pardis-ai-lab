@@ -271,15 +271,18 @@ void main() {
       contains('Keep explanations brief.'),
     );
     expect(prime.messages.first['content'], contains('I prefer metric units.'));
+    // A project with no approved files must refuse external factual research.
+    // Its source-free greeting still uses the preset, project and pinned note
+    // without offering tools or opening the web.
     await container
         .read(chatProvider.notifier)
-        .send('Explain why the sky is blue.', learn: false);
+        .send('Hello', learn: false);
     final real = engine.requests.firstWhere((r) => r.settings.maxTokens != 1);
-    expect(prime.messages.first, real.messages.first);
-    expect(
-      prime.tools.map((t) => t.toJson()).toList(),
-      real.tools.map((t) => t.toJson()).toList(),
-    );
+    final realSystem = real.messages.first['content'] as String;
+    expect(realSystem, contains('Use concrete scientific examples.'));
+    expect(realSystem, contains('Keep explanations brief.'));
+    expect(realSystem, contains('I prefer metric units.'));
+    expect(real.tools, isEmpty);
   });
 
   test('a reload primes again', () async {
@@ -317,6 +320,8 @@ void main() {
               .read(settingsProvider)
               .copyWith(
                 remoteEnabled: true,
+                // Only an explicitly chosen Always mode uses the remote model.
+                webMode: WebMode.always,
                 remoteProfileId: 'test',
                 remoteProfiles: const [
                   RemoteProfile(
