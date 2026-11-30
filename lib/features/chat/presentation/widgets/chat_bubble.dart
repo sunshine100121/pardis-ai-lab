@@ -1256,7 +1256,8 @@ class _SourcesBubble extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(AppDesign.sm),
           child: Text(
-            '${evidence.length} reference${evidence.length == 1 ? '' : 's'} · ${sponsored.length} sponsored',
+            '${evidence.length} ${context.l10n.uiChatBubbleSources} · '
+            '${sponsored.length} ${context.l10n.uiChatBubbleSponsoredNotUsed}',
             style: context.text.mono.copyWith(color: c.textMuted),
           ),
         ),
