@@ -280,13 +280,16 @@ void main() {
         ),
       ),
     );
-    // Windows shows one small card per agent (owner, 2026-11-02).
-    expect(
-      find.byKey(
-        Key('agent-card-${container.read(helperJobsProvider).jobs.single.id}'),
-      ),
-      findsOneWidget,
+    // Mobile strip expansion is local to the strip. Windows starts
+    // folded; the user opens its full agent cards with one explicit tap.
+    final agentCard = find.byKey(
+      Key('agent-card-${container.read(helperJobsProvider).jobs.single.id}'),
     );
+    expect(agentCard, findsNothing);
+    await tester.tap(find.byKey(const Key('helper-live-toggle')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(agentCard, findsOneWidget);
     // A thin column left of the conversation: it never covers the messages
     // or the composer, and folds to one row per helper (owner, 2026-11-02).
     final column = tester.getRect(find.byKey(const Key('helper-side-column')));
