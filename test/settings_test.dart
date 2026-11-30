@@ -5,7 +5,13 @@ import 'package:ondevice_llm/inference/remote/remote_provider.dart';
 void main() {
   test('settings defaults and JSON round-trip agree', () {
     const defaults = InferenceSettings();
-    expect(InferenceSettings.fromJson({}).toJson(), defaults.toJson());
+    // An old saved object without a locale uses the legacy system-locale
+    // sentinel; a newly saved PALA settings object retains explicit Persian.
+    expect(InferenceSettings.fromJson({}).localeCode, '');
+    expect(
+      InferenceSettings.fromJson(defaults.toJson()).toJson(),
+      defaults.toJson(),
+    );
     final tuned = defaults.copyWith(
       temperature: 0,
       backend: GpuBackend.cpu,
