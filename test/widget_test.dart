@@ -22,6 +22,13 @@ class Onboarded extends OnboardingNotifier {
   Future<bool> build() async => done;
 }
 
+// These historical navigation labels are asserted in English; Persian is
+// the new PALA default and must not be changed just for this fixture.
+class _EnglishAppSettings extends TestSettings {
+  @override
+  InferenceSettings build() => super.build().copyWith(localeCode: 'en');
+}
+
 void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
@@ -40,7 +47,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           llamaEngineProvider.overrideWithValue(TestEngine()),
-          settingsProvider.overrideWith(TestSettings.new),
+          settingsProvider.overrideWith(_EnglishAppSettings.new),
           modelManagerProvider.overrideWith(TestModels.new),
           onboardingDoneProvider.overrideWith(() => Onboarded(onboarded)),
         ],
