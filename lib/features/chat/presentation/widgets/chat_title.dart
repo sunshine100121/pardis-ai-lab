@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/app_design.dart';
-import '../../../../core/l10n/l10n.dart';
 
-/// The chat header: "OnDevice" in the headline face, "LLM" in the accent
-/// colour, and what answers ([subtitle]: the model, server or chat kind).
+/// PALA is the concise owner-facing chat brand; the subtitle identifies
+/// the current model, server or conversation kind.
 class ChatTitle extends StatelessWidget {
   final String subtitle;
   const ChatTitle({super.key, required this.subtitle});
@@ -16,8 +15,7 @@ class ChatTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 21 pt fits beside the three actions; a large font setting shrinks
-        // the whole name instead of cutting "LLM" off (tester, 2026-10-20).
+        // Keep the full PALA title visible at 21 pt beside the three actions.
         FittedBox(
           key: const Key('app-title'),
           fit: BoxFit.scaleDown,
