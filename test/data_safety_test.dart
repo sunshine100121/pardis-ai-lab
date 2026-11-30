@@ -194,6 +194,7 @@ void main() {
       await prefs.setString('pala_voice_tts_model_choice_v1', 'android:gyro');
       await prefs.setString('pala_voice_android_tts_engine_v1', 'hayaitts');
       await prefs.setString('pala_voice_android_tts_voice_v1', 'Gyro');
+      await prefs.setString('pala_zim_reader_r14_v1', '{"file@revision":{"bookmarks":["مریخ"],"last":"مریخ"}}');
       await prefs.setStringList('text_recognition_options_v1', ['en', 'fr']);
       final watch = GoalWatch(
         id: 7,
@@ -229,6 +230,7 @@ void main() {
       expect(prefs.getString('pala_voice_tts_model_choice_v1'), 'android:gyro');
       expect(prefs.getString('pala_voice_android_tts_engine_v1'), 'hayaitts');
       expect(prefs.getString('pala_voice_android_tts_voice_v1'), 'Gyro');
+      expect(prefs.getString('pala_zim_reader_r14_v1'), contains('مریخ'));
       expect(prefs.getStringList('text_recognition_options_v1'), ['en', 'fr']);
       expect((await GoalWatchStore.list()).single.toJson(), watch.toJson());
     },
