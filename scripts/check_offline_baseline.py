@@ -83,7 +83,9 @@ for path in compatibility_paths:
                    b"    'pala_voice_stt_model_choice_v1',\n"
                    b"    'pala_voice_tts_model_choice_v1',\n"
                    b"    'pala_voice_android_tts_engine_v1',\n"
-                   b"    'pala_voice_android_tts_voice_v1',\n")
+                   b"    'pala_voice_android_tts_voice_v1',\n"
+                   b"    // Per-archive bookmarks and the last article visited are owner data.\n"
+                   b"    'pala_zim_reader_r14_v1',\n")
         assert installed.count(old_key) == 1, 'R19_BACKUP_BASELINE_CHANGED'
         installed = installed.replace(old_key, new_key, 1)
     if path == 'pubspec.lock':
