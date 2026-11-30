@@ -322,6 +322,8 @@ void main() {
         expect(
           engine.receivedMessages.toString(),
           contains('منبع باغبانی آزمون'),
+          reason: 'Strict project-only source retrieval: ${container.read(chatProvider).error} / '
+              '${container.read(chatProvider).messages.last.content}',
         );
         expect(
           engine.receivedMessages.toString(),
