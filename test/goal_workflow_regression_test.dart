@@ -18,7 +18,8 @@ import 'package:ondevice_llm/features/tools/domain/tool_spec.dart';
 import 'package:ondevice_llm/inference/remote/remote_engine.dart';
 import 'package:ondevice_llm/inference/remote/remote_provider.dart';
 
-import 'chat_test.dart' show TestModels, TestSettings, TestSearch, TestReader;
+import 'chat_test.dart' show TestModels, TestSettings, TestSearch, TestReader, OwnerApprovedWebTurnForChatTests;
+import 'package:ondevice_llm/features/chat/presentation/providers/online_turn_permission.dart';
 
 const _nikon = 'Nikon Z30 sensor resolution is 20.9 MP';
 const _sony = 'Sony ZV-E10 sensor resolution is 24.2 MP';
@@ -209,6 +210,8 @@ void main() {
           modelManagerProvider.overrideWith(TestModels.new),
           duckDuckGoScraperProvider.overrideWithValue(search),
           webPageReaderProvider.overrideWithValue(_CameraReader()),
+          // Test-only explicit permission: Goals must never silently browse.
+          onlineTurnPermissionProvider.overrideWith(OwnerApprovedWebTurnForChatTests.new),
         ],
       );
       addTearDown(() async {
