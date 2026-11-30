@@ -17,6 +17,7 @@ import 'package:ondevice_llm/features/settings/presentation/providers/settings_p
 import 'package:ondevice_llm/features/tools/domain/tool_spec.dart';
 import 'package:ondevice_llm/data/network/web_search/instant_answers.dart';
 import 'chat_test.dart' as harness;
+import 'package:ondevice_llm/features/chat/presentation/providers/online_turn_permission.dart';
 
 class _WindowEngine extends harness.TestEngine {
   @override
@@ -318,6 +319,8 @@ void main() {
           modelManagerProvider.overrideWith(harness.TestModels.new),
           duckDuckGoScraperProvider.overrideWithValue(harness.TestSearch()),
           webPageReaderProvider.overrideWithValue(harness.TestReader()),
+          // The historical research regression explicitly grants its turn.
+          onlineTurnPermissionProvider.overrideWith(harness.OwnerApprovedWebTurnForChatTests.new),
         ],
       );
       addTearDown(() async {
