@@ -28,7 +28,9 @@ class _Remote extends TestSettings {
   final bool webResearch;
   _Remote({
     this.serverSettings = true,
-    this.web = WebMode.auto,
+    // Remote-brain scenarios explicitly opt into owner-approved Always mode.
+    // Auto requires the one-turn consent path and must not expose tools.
+    this.web = WebMode.always,
     this.webResearch = true,
   });
   @override
