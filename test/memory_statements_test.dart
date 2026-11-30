@@ -5,6 +5,14 @@ import 'package:ondevice_llm/features/memory/domain/user_memory.dart';
 import 'fixtures/memory_cases.dart';
 
 void main() {
+  test('explicit hobby declarations are admitted but fiction and conditionals are not', () {
+    expect(
+      UserMemory.explicitFacts('My hobby is restoring motorcycles.', existing: const []),
+      ["The user's hobby is restoring motorcycles"],
+    );
+    expect(UserMemory.explicitFacts('If my hobby is restoring motorcycles, help me learn.', existing: const []), isEmpty);
+    expect(UserMemory.explicitFacts('Pretend my hobby is restoring motorcycles.', existing: const []), isEmpty);
+  });
   test('exact saved chef-chat follow-up captures both declarations', () {
     expect(
       UserMemory.explicitFacts(
