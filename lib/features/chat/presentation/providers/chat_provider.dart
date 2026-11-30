@@ -329,6 +329,20 @@ class ChatNotifier extends _ChatBase
             : {'knowledgeCollection': project.collection},
         projectLabel: project?.name ?? 'Project',
       ).effective;
+      // Project scope applies even to speculative prompt-cache priming.
+      // Never warm a global personal memory or remote tool prefix while
+      // preparing a model for a project with separate owner-approved sources.
+      if (project != null) {
+        settings = settings.copyWith(
+          memoryEnabled: false,
+          toolsEnabled: false,
+          toolWeb: false,
+          researchLoop: false,
+          searchQueryPlanning: false,
+          remoteWebResearch: false,
+          remoteEnabled: false,
+        );
+      }
       // If a remote model was chosen, prevent secrets or HA credentials from
       // entering the outbound model request at all. The owner can rephrase
       // or choose a local model, but there is no silent automatic downgrade.
