@@ -413,6 +413,7 @@ void main() {
       expect(backgroundCalls, 0);
       expect(await container.read(memoryStoreProvider).facts(), [
         'The user is a chef',
+        "The user's hobby is restoring motorcycles",
       ]);
     });
   }
@@ -456,7 +457,9 @@ void main() {
       });
       await container
           .read(chatProvider.notifier)
-          .send('My hobby is restoring motorcycles.');
+          // This nuanced statement needs model extraction; the explicit
+          // 'My hobby is ...' form is now learned safely without a remote call.
+          .send('I enjoy restoring motorcycles.');
       await _eventually(() => adapter.requests.isNotEmpty);
       final settings = container.read(settingsProvider);
       await container
@@ -654,6 +657,7 @@ void main() {
       expect(adapter.requests, isEmpty);
       expect(await container.read(memoryStoreProvider).facts(), [
         'The user is a chef',
+        "The user's hobby is restoring motorcycles",
       ]);
     },
   );
