@@ -246,11 +246,14 @@ void main() {
     await container
         .read(conversationWorkspaceProvider.notifier)
         .saveProject(
-          id: 'science',
           name: 'Science',
           instructions: 'Keep explanations brief.',
         );
-    container.read(chatProvider.notifier).newChat(projectId: 'science');
+    // A newly created project has a generated ID; an explicit ID edits
+    // existing projects only, to prevent accidental project overwrite.
+    final science = container.read(conversationWorkspaceProvider)
+        .projects.singleWhere((p) => p.name == 'Science').id;
+    container.read(chatProvider.notifier).newChat(projectId: science);
     await container
         .read(settingsProvider.notifier)
         .update(container.read(settingsProvider).copyWith(memoryEnabled: true));
@@ -314,6 +317,7 @@ void main() {
               .read(settingsProvider)
               .copyWith(
                 remoteEnabled: true,
+                remoteProfileId: 'test',
                 remoteProfiles: const [
                   RemoteProfile(
                     id: 'test',
