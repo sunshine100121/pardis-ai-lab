@@ -325,6 +325,16 @@ void main() {
           reason: 'Strict project-only source retrieval: ${container.read(chatProvider).error} / '
               '${container.read(chatProvider).messages.last.content}',
         );
+        // The actual ZIM article must carry a scoped file hash and entry
+        // so later citations cannot silently reopen an unselected archive.
+        final trustedAnswer = container.read(chatProvider).messages.last;
+        final trustedSources = (jsonDecode(trustedAnswer.sourcesJson) as List)
+            .cast<Map<String, dynamic>>();
+        expect(trustedSources, hasLength(1));
+        final trustedUri = Uri.parse(trustedSources.single['url'] as String);
+        expect(trustedUri.queryParameters['source'],
+            FolderLibrary.sourceId('garden.zim'));
+        expect(trustedUri.queryParameters['entry'], isNotNull);
         expect(
           engine.receivedMessages.toString(),
           isNot(contains('منبع پزشکی آزمون')),
