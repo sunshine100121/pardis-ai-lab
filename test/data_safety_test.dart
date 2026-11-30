@@ -195,6 +195,13 @@ void main() {
       await prefs.setString('pala_voice_android_tts_engine_v1', 'hayaitts');
       await prefs.setString('pala_voice_android_tts_voice_v1', 'Gyro');
       await prefs.setString('pala_zim_reader_r14_v1', '{"file@revision":{"bookmarks":["مریخ"],"last":"مریخ"}}');
+      await prefs.setString('pala_folder_library_v1',
+          '{"tree":"content://test-tree","files":[{"uri":"content://test-archive","enabled":true}]}');
+      await prefs.setString('pala_ha_read_config_v1',
+          '{"enabled":true,"base":"http://192.0.2.1:8123","entities":{"sensor.test":"Test"}}');
+      // Canary values must never be copied into the encrypted backup metadata.
+      await prefs.setString('pala_ha_read_token_v1', 'fake-test-credential');
+      await prefs.setString('pala_zim_read_status_v1', '[{"code":"transient"}]');
       await prefs.setStringList('text_recognition_options_v1', ['en', 'fr']);
       final watch = GoalWatch(
         id: 7,
@@ -231,6 +238,12 @@ void main() {
       expect(prefs.getString('pala_voice_android_tts_engine_v1'), 'hayaitts');
       expect(prefs.getString('pala_voice_android_tts_voice_v1'), 'Gyro');
       expect(prefs.getString('pala_zim_reader_r14_v1'), contains('مریخ'));
+      expect(prefs.getString('pala_folder_library_v1'), contains('content://test-archive'));
+      expect(prefs.getString('pala_ha_read_config_v1'), contains('sensor.test'));
+      expect(prefs.getString('pala_ha_read_token_v1'), isNull,
+          reason: 'A secret must not be included in a portable backup.');
+      expect(prefs.getString('pala_zim_read_status_v1'), isNull,
+          reason: 'Device diagnostics must be reconstructed, not restored.');
       expect(prefs.getStringList('text_recognition_options_v1'), ['en', 'fr']);
       expect((await GoalWatchStore.list()).single.toJson(), watch.toJson());
     },
