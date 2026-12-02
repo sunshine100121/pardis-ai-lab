@@ -1,4 +1,5 @@
 import '../../data/network/web_search/search_models.dart';
+import 'scenario_section.dart';
 
 /// R04: a conservative decision made *after* a verified indexed retrieval.
 ///
@@ -45,7 +46,10 @@ abstract final class IndexFirstPolicy {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
-  static bool _requiresDirect(String q) => RegExp(
+  static bool _requiresDirect(String q) =>
+      ScenarioSection.requestedId(q) != null || RegExp(
+    // Exact offline diagnostic IDs must reach their verified Markdown file,
+    // even when an unrelated ZIM index returns a high-scored hit.
     // Never skip an explicitly requested PDF/document or historical/HA
     // evidence. The underlying existing HA allow-list remains authoritative.
     r'\.pdf\b|پی دی اف|پی‌دی‌اف|pdf\b|'
