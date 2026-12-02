@@ -35,6 +35,14 @@ abstract final class OnlinePermissionPolicy {
 
   static bool explicitlyAsked(String input) => _explicit.hasMatch(input.trim());
 
+  /// A project mention of an internet outage is a local troubleshooting
+  /// subject, not a request to send project context to the internet.
+  /// Only an explicit search instruction or a pasted URL opts into the
+  /// project's separately guarded public-web path.
+  static bool projectExternalRequest(String input) =>
+      explicitlyAsked(input) ||
+      RegExp(r'https?://', caseSensitive: false).hasMatch(input);
+
   static bool privateContent(String input) =>
       _private.hasMatch(input) || _credential.hasMatch(input);
 
