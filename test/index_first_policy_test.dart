@@ -81,6 +81,11 @@ void main() {
       expect(use('آبیاری درخت گردو', [status]), isFalse);
     });
 
+    test('exact F01 heading always bypasses unrelated ZIM shortcuts', () {
+      expect(use('F01 اولین آزمایش قطعی WAN چیست؟', [garden]), isFalse);
+      expect(use('قطعی اینترنت را بررسی کن؛ طبق F۰۱ بگو', [mars]), isFalse);
+    });
+
     test('unrelated title for an explicitly named article keeps fallback', () {
       expect(use('مقاله «مریخ» را پیدا کن', [wrong]), isFalse);
       expect(use('مقاله مریخ را پیدا کن', [wrong]), isFalse);
