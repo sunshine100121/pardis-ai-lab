@@ -12,7 +12,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('exact heading beats F14/F15 and survives the old 24-passage limit', () async {
-    final intro = 'Ordinary help and networking context. ' * 1200;
+    final intro = List.filled(1200, 'Ordinary help and networking context. ').join();
     final content = '''
 # Offline rescue
 $intro
