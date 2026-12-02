@@ -4,7 +4,7 @@ import '../../settings/domain/entities/inference_settings.dart';
 /// This is NOT a second search engine or a substitute for settings.
 abstract final class OnlinePermissionPolicy {
   static final _explicit = RegExp(
-    r'(?:(?:در\s+)?اینترنت|وب|آنلاین).{0,30}(?:جست[‌ ]?وجو|جستجو|بگرد|بگردید|بررسی کن)|'
+    r'(?:(?:در\s+)?اینترنت|وب|آنلاین).{0,30}(?:جست[‌ ]?وجو|جستجو|بگرد|بگردید)|'
     r'(?:جست[‌ ]?وجو|جستجو|بگرد|بگردید|سرچ کن).{0,35}(?:اینترنت|وب|آنلاین)|'
     r'(?:search|browse|look up|find online).{0,25}(?:web|internet|online)|'
     r'(?:on the web|on the internet)\b',
