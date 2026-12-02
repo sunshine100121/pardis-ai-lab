@@ -28,3 +28,8 @@ Owner requested repair of grouped chat, tools, memory and UI regressions without
 - Fixed mock to answer smalltalk when offered tools=[]; R19 did NOT alter user tools or production tool authorization.
 - Hardened real project priming: no global pinned memory or remote/tool cache prefix can be warmed in a separate project; test asserts absence in both prime and real prompt. No user data/database is changed, and private note remains intact outside project.
 - Strict English-visible-literals audit is still included, unchanged, and must not be waived. This trigger runs same consolidated gate to verify changes; no APK.
+
+## 2026-12-02: Flint F01 offline intent regression
+- Actual tablet failure: mention of internet outage inside selected Flint project was falsely classified as internet search, so private-project fail-closed refusal suppressed locally selected document evidence.
+- Narrow source fix: use OnlinePermissionPolicy.projectExternalRequest (explicit web-search request or pasted URL) instead of matching the bare Persian word اینترنت. Project secret/privacy and source scope guards remain intact.
+- Regression: outage wording must NOT request web; explicit public online search and URL still count as online intent. No APK, no device data change. Run 21+ internet suites in existing R19 integrated CI; final result not yet verified.
