@@ -43,6 +43,7 @@ jobs:
           set -euo pipefail
           flutter test --concurrency=1 --reporter expanded \
             test/pala_flint_f01_exact_test.dart \
+            test/pala_flint_f01_chat_test.dart \
             test/index_first_policy_test.dart \
             test/m13_internet_policy_test.dart \
             test/m12_project_scope_test.dart \
