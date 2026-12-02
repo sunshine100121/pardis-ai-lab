@@ -2425,7 +2425,7 @@ class ChatNotifier extends _ChatBase
       }).toList();
       final supplied = delivered.any((source) {
         final page = source.pageText!.trim();
-        final probe = page.substring(0, page.length.clamp(0, 50));
+        final probe = page.substring(0, page.length < 50 ? page.length : 50);
         return probe.isNotEmpty &&
             messages.last['content'].toString().contains(probe);
       });
