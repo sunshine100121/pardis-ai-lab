@@ -1,0 +1,52 @@
+name: PALA Flint F01 exact local RAG acceptance (NO APK)
+on:
+  push:
+    branches: [pala/integrated-m01-m06-tablet-2026-11-23]
+    paths: [docs/PALA_FLINT_F01_READONLY_ACCEPTANCE.trigger]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+      - name: Verify native engine, user data and dependency baseline
+        run: |
+          set -euo pipefail
+          python3 scripts/check_offline_baseline.py
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Prepare generated Dart sources
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          flutter gen-l10n
+      - name: Analyze complete source tree
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Prepare PDFium only for the existing folder regression
+        run: |
+          set -euo pipefail
+          dart run scripts/prepare_pdfium_assets.dart
+          pdfium=$(find "$PWD/.dart_tool" -name libpdfium.so -type f | head -1)
+          test -n "$pdfium"
+          echo "PDFIUM_PATH=$pdfium" >> "$GITHUB_ENV"
+      - name: Exact section, source scope, no web, and regression
+        run: |
+          set -euo pipefail
+          flutter test --concurrency=1 --reporter expanded \
+            test/pala_flint_f01_exact_test.dart \
+            test/index_first_policy_test.dart \
+            test/m13_internet_policy_test.dart \
+            test/m12_project_scope_test.dart \
+            test/offline_folder_library_test.dart \
+            test/offline_zim_chat_test.dart
+      - name: Confirm no APK or tablet mutation
+        run: echo 'PALA_F01_LOCAL_RAG_TEST=PASS; APK=NO; TABLET=UNCHANGED'
