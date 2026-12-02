@@ -2402,12 +2402,12 @@ class ChatNotifier extends _ChatBase
         activeProjectNotes.isNotEmpty &&
         found.shared.system.contains(activeProjectNotes) &&
         ProjectMemoryGate.relevant(input, activeProjectNotes);
+    // Offline router diagnostics often say "اینترنت قطع است". That is
+    // NOT a request for online research and must not suppress local F01
+    // evidence or trigger the private-project web refusal.
     final projectExternalRequest =
         _projectId != null &&
-        RegExp(
-          r'اینترنت|جست.?وجو.{0,12}وب|جست.?وجو.{0,12}آنلاین|https?://|search\s+(?:the\s+)?(?:web|internet|online)',
-          caseSensitive: false,
-        ).hasMatch(input);
+        OnlinePermissionPolicy.projectExternalRequest(input);
     final projectSensorRequest =
         _projectId != null &&
         RegExp(
