@@ -8,6 +8,25 @@ import 'package:ondevice_llm/features/settings/domain/entities/inference_setting
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('internet outage in a project is NOT an online search request', () {
+    for (final message in [
+      'F01 — اینترنت قطع است ولی وای فای و Home Assistant سالم هستند؛ قطعی WAN. آزمایش اول چیست؟',
+      'اینترنت باغ قطع شده ولی Home Assistant باز می شود؛ از سند F01 پاسخ بده.',
+      'روتر فلینت به اینترنت دسترسی ندارد. از بانک دانش محلی بگو.',
+    ]) {
+      expect(OnlinePermissionPolicy.projectExternalRequest(message), isFalse,
+          reason: message);
+    }
+    for (final message in [
+      'در اینترنت جستجو کن: راهنمای عمومی Flint 3',
+      'search the web for Flint 3 documentation',
+      'این صفحه عمومی را بررسی کن https://example.org/flint3',
+    ]) {
+      expect(OnlinePermissionPolicy.projectExternalRequest(message), isTrue,
+          reason: message);
+    }
+  });
+
   test(
     'offline-only never authorizes web, even with explicit Persian search',
     () {
