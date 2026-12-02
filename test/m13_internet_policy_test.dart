@@ -13,9 +13,12 @@ void main() {
       'F01 — اینترنت قطع است ولی وای فای و Home Assistant سالم هستند؛ قطعی WAN. آزمایش اول چیست؟',
       'اینترنت باغ قطع شده ولی Home Assistant باز می شود؛ از سند F01 پاسخ بده.',
       'روتر فلینت به اینترنت دسترسی ندارد. از بانک دانش محلی بگو.',
+      'قطعی اینترنت را بررسی کن؛ طبق F01 اولین آزمایش چیست؟',
     ]) {
       expect(OnlinePermissionPolicy.projectExternalRequest(message), isFalse,
           reason: message);
+      expect(OnlinePermissionPolicy.explicitlyAsked(message), isFalse,
+          reason: 'A broken internet connection is not an internet search request');
     }
     for (final message in [
       'در اینترنت جستجو کن: راهنمای عمومی Flint 3',
