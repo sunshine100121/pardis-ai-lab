@@ -35,6 +35,7 @@ import '../../../knowledge/knowledge_store.dart';
 import '../../../knowledge/offline_knowledge.dart';
 import '../../../knowledge/knowledge_read_report.dart';
 import '../../../knowledge/index_first_policy.dart';
+import '../../../knowledge/scenario_section.dart';
 import '../../../knowledge/ha_sensor_language.dart';
 import '../../../knowledge/ha_doctor.dart';
 import '../../../learning/pala_learning_store.dart';
@@ -1330,6 +1331,8 @@ class ChatNotifier extends _ChatBase
     // without a one-turn grant. Explicit user searches are that grant.
     final earlyWebAllowed =
         webAllowed &&
+        (_projectId == null ||
+            OnlinePermissionPolicy.projectExternalRequest(input)) &&
         !_containsSensitiveHistory &&
         !OnlinePermissionPolicy.privateContent(input) &&
         (settings.webMode == WebMode.always ||
@@ -1341,6 +1344,8 @@ class ChatNotifier extends _ChatBase
       // comparison reuses the original answer's evidence below.
       webEnabled:
           webAllowed &&
+          (_projectId == null ||
+              OnlinePermissionPolicy.projectExternalRequest(input)) &&
           !remoteBrain &&
           t.resume == null &&
           t.reuseSourcesJson == null &&
@@ -1493,6 +1498,13 @@ class ChatNotifier extends _ChatBase
         (!settings.usesRemote || settings.remoteWebResearch);
     final user = asked.user;
     var plan = planned.plan;
+    // A question about the internet being down is NOT an instruction to
+    // browse. Resolve project documents locally before making any web plan.
+    // Explicit public-web searches retain the existing owner consent gate.
+    if (_projectId != null &&
+        !OnlinePermissionPolicy.projectExternalRequest(input)) {
+      plan = RetrievalPlan.of(input, webEnabled: false);
+    }
     // The part of the system prompt every path shares. Built before the
     // judge so the judge's prompt is a prefix-compatible extension of the
     // real turn: the engine then keeps the conversation's KV cache instead
@@ -1513,6 +1525,8 @@ class ChatNotifier extends _ChatBase
         plan.mode == RetrievalMode.none &&
         settings.webMode == WebMode.always &&
         webAllowed &&
+        (_projectId == null ||
+            OnlinePermissionPolicy.projectExternalRequest(input)) &&
         (settings.usesRemote || TurnPolicy.judgeLocalModels) &&
         !remoteBrain &&
         t.resume == null &&
@@ -2389,6 +2403,46 @@ class ChatNotifier extends _ChatBase
     );
     if (fitted == null) return null;
     t.sources = fitted;
+    // For an exact local diagnostic ID, a filename alone is not evidence.
+    // Verify that the matching section survived context fitting and was
+    // actually included in the final local-model prompt. Fail closed if not.
+    final requestedScenario = _projectId != null &&
+            !OnlinePermissionPolicy.projectExternalRequest(input)
+        ? ScenarioSection.requestedId(input)
+        : null;
+    final sourceChecks = t.offlineRead?['checks'];
+    final examinedScenario = requestedScenario != null &&
+        sourceChecks is List &&
+        sourceChecks.any((check) => check is Map &&
+            (check['code']?.toString().startsWith('scenario_') ?? false));
+    if (examinedScenario) {
+      final delivered = t.sources.where((source) {
+        final uri = Uri.tryParse(source.url);
+        return uri != null &&
+            uri.scheme == 'pala-knowledge' &&
+            uri.queryParameters['section'] == requestedScenario &&
+            (source.pageText?.trim().isNotEmpty ?? false);
+      }).toList();
+      final supplied = delivered.any((source) {
+        final page = source.pageText!.trim();
+        final probe = page.substring(0, page.length.clamp(0, 50));
+        return probe.isNotEmpty &&
+            messages.last['content'].toString().contains(probe);
+      });
+      t.offlineRead!['scenarioDelivery'] = {
+        'section': requestedScenario,
+        'retrieved': (sourceChecks as List).any((check) =>
+            check is Map && check['code'] == 'scenario_found'),
+        'fitted': delivered.isNotEmpty,
+        'supplied': supplied,
+      };
+      if (!supplied) {
+        t.sources = [];
+        t.offlineRefusal = 'بند $requestedScenario از سند انتخاب‌شده '
+            'در متن واقعی ورودی مدل تأیید نشد؛ پاسخ حدسی نمی‌دهم. '
+            'اگر نمایه ناقص یا فایل تغییر کرده، منبع را بازخوانی کنید.';
+      }
+    }
     final activeProject = ref
         .read(conversationWorkspaceProvider)
         .projects
