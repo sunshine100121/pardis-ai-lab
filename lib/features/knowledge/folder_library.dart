@@ -23,6 +23,7 @@ import '../zim/zim_archive.dart';
 import '../zim/zim_local_video.dart';
 import 'knowledge_read_report.dart';
 import 'pdf_index_lookup.dart';
+import 'scenario_section.dart';
 
 typedef LibraryFile = ({String uri, String name, int size, int modified});
 typedef IndexedPdfSearch =
@@ -454,6 +455,26 @@ class FolderLibrary {
     final live = await access
         .list(); // Revoked grants and moved/changed files fail closed.
     final current = {for (final f in live.files) f.uri: f};
+    // Only a project-selected Markdown/TXT file is eligible for the
+    // on-demand exact heading scan. Never scan unrelated files or broaden
+    // permissions, and never treat an incidental F01 mention as a heading.
+    final scenario = sourceIds == null
+        ? null
+        : ScenarioSection.requestedId(question);
+    bool isTextFile(String name) {
+      final lower = name.toLowerCase();
+      return lower.endsWith('.md') ||
+          lower.endsWith('.markdown') ||
+          lower.endsWith('.txt');
+    }
+    final exactTextScope = scenario != null &&
+        (data['files'] as List).any((raw) =>
+            raw is Map &&
+            raw['uri'] is String &&
+            raw['name'] is String &&
+            raw['enabled'] == true &&
+            sourceIds!.contains(sourceId(raw['uri'] as String)) &&
+            isTextFile(raw['name'] as String));
     final terms = normalize(question)
         .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
         .where((s) => s.length > 2)
@@ -472,6 +493,69 @@ class FolderLibrary {
           now.modified != f['modified']) {
         if ((f['name'] as String).toLowerCase().endsWith('.zim'))
           checks.add({'file': f['name'], 'code': 'changed'});
+        continue;
+      }
+      if (exactTextScope) {
+        if (!isTextFile(f['name'] as String)) continue;
+        final uri = f['uri'] as String;
+        try {
+          // Keep the existing 8 MiB read cap, and validate file revision
+          // before AND after opening. This is a read-only, on-demand check;
+          // the stored 24-passage index and original files never change.
+          if (now.size < 0 || now.size > maxDocumentBytes) {
+            checks.add({'file': f['name'], 'code': 'scenario_not_covered'});
+            continue;
+          }
+          final source = await access.open(uri);
+          late final Uint8List bytes;
+          try {
+            final length = await source.length();
+            if (length != now.size || length > maxDocumentBytes) {
+              throw const FormatException('source revision changed');
+            }
+            bytes = await source.readAt(0, length);
+            if (bytes.length != length) {
+              throw const FormatException('partial source read');
+            }
+          } finally {
+            await source.close();
+          }
+          final again = (await access.list()).files
+              .where((item) => item.uri == uri)
+              .firstOrNull;
+          if (again == null ||
+              again.name != now.name ||
+              again.size != now.size ||
+              again.modified != now.modified) {
+            checks.add({'file': f['name'], 'code': 'scenario_changed'});
+            continue;
+          }
+          final evidence = ScenarioSection.passage(
+            utf8.decode(bytes),
+            scenario!,
+          );
+          checks.add({
+            'file': f['name'],
+            'code': evidence == null ? 'scenario_not_found' : 'scenario_found',
+            'section': scenario,
+          });
+          if (evidence == null) continue;
+          final id = sourceId(uri);
+          found.add((
+            10000,
+            SearchResult(
+              title: "${f['name']} · $scenario",
+              url: 'pala-knowledge://$id?section=$scenario',
+              snippet: '',
+              source: 'پوشه AI Knowledge',
+              rank: 10000,
+              pageText: evidence,
+              fetchedAt: DateTime.now().toUtc(),
+            ),
+          ));
+        } catch (_) {
+          checks.add({'file': f['name'], 'code': 'scenario_read_failed'});
+        }
         continue;
       }
       if ((f['name'] as String).toLowerCase().endsWith('.zim')) {
